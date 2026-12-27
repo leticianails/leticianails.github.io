@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b84a6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Agende seu horário</title>
+<style>
+:root{
+  --cor:#b84a6b; --cor2:#f6e3e8; --fundo:#fbf7f5; --card:#fff; --texto:#2d2226; --suave:#7b6b70;
+  --linha:#eee3e1; --ok:#2e7d5b; --alerta:#c0392b; --raio:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+header.topo{position:sticky;top:0;z-index:5;background:var(--fundo);padding:14px 18px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header.topo h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.3px}
+header.topo .sub{color:var(--suave);font-size:13px}
+main{padding:0 14px}
+.card{background:var(--card);border-radius:var(--raio);padding:14px;margin:10px 0;box-shadow:0 1px 2px rgba(60,20,30,.05);border:1px solid var(--linha)}
+.linha{display:flex;align-items:center;gap:10px}
+.entre{justify-content:space-between}
+.suave{color:var(--suave);font-size:14px}
+.peq{font-size:13px}
+.forte{font-weight:600}
+h2{font-size:17px;margin:18px 4px 6px}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:var(--cor);color:#fff;font-weight:600;cursor:pointer;min-height:44px}
+.btn.sec{background:var(--cor2);color:var(--cor)}
+.btn.contorno{background:transparent;border:1.5px solid var(--linha);color:var(--texto)}
+.btn.perigo{background:#fbe9e7;color:var(--alerta)}
+.btn.zap{background:#25a35a}
+.btn.cheio{width:100%}
+.btn:disabled{opacity:.45}
+.icone{border:0;background:var(--card);border:1px solid var(--linha);border-radius:12px;min-width:44px;height:44px;font-size:18px;cursor:pointer}
+nav.barra{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--linha);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.barra .dentro{display:flex;max-width:560px;width:100%}
+nav.barra button{flex:1;border:0;background:none;padding:9px 0 10px;font-size:11px;color:var(--suave);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;cursor:pointer}
+nav.barra button .ic{font-size:21px;line-height:1}
+nav.barra button.ativo{color:var(--cor);font-weight:600}
+.bolinha{position:absolute;top:4px;left:50%;margin-left:8px;background:var(--alerta);color:#fff;font-size:10px;border-radius:10px;padding:1px 6px;font-weight:700}
+.semana{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.semana::-webkit-scrollbar{display:none}
+.dia{flex:0 0 auto;width:52px;border-radius:14px;padding:8px 0;text-align:center;background:var(--card);border:1px solid var(--linha);cursor:pointer}
+.dia .dsem{font-size:11px;color:var(--suave);text-transform:uppercase}
+.dia .dnum{font-size:18px;font-weight:700}
+.dia .pto{height:6px;margin-top:2px}
+.dia .pto i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--cor);margin:0 1px}
+.dia.sel{background:var(--cor);color:#fff;border-color:var(--cor)}
+.dia.sel .dsem{color:#fde}
+.dia.sel .pto i{background:#fff}
+.dia.fechado{opacity:.5}
+.atend{display:flex;gap:12px;align-items:stretch;cursor:pointer}
+.atend .hora{min-width:52px;font-weight:700;font-size:15px}
+.atend .hora small{display:block;font-weight:400;color:var(--suave);font-size:12px}
+.atend .faixa{width:4px;border-radius:4px;background:var(--cor)}
+.atend.concluido .faixa{background:var(--ok)}
+.atend.cancelado{opacity:.5}
+.atend.cancelado .faixa{background:#bbb}
+.livre{border:1.5px dashed #e3c9cf;background:transparent;box-shadow:none;color:var(--suave);font-size:14px;padding:10px 14px}
+.etq{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;background:var(--cor2);color:var(--cor);font-weight:600}
+.etq.ok{background:#e3f3ea;color:var(--ok)}
+.etq.cinza{background:#eee;color:#777}
+.etq.alerta{background:#fbe9e7;color:var(--alerta)}
+.fab{position:fixed;right:18px;bottom:86px;width:58px;height:58px;border-radius:50%;border:0;background:var(--cor);color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(184,74,107,.35);z-index:9;cursor:pointer}
+.vazio{text-align:center;color:var(--suave);padding:28px 10px}
+.mes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.mes .cab{font-size:11px;color:var(--suave);padding:4px 0}
+.mes .c{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;cursor:pointer;background:var(--card);border:1px solid var(--linha)}
+.mes .c.fora{visibility:hidden}
+.mes .c.hoje{border-color:var(--cor);font-weight:700}
+.mes .c.fechado{background:#f3eeec;color:#b5a8ab}
+.mes .c small{font-size:10px;color:var(--cor);font-weight:700}
+.seg{display:flex;background:#efe6e4;border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:7px 12px;border-radius:10px;font-size:14px;cursor:pointer}
+.seg button.ativo{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+label.campo{display:block;margin:10px 0}
+label.campo span{display:block;font-size:13px;color:var(--suave);margin-bottom:4px}
+input,select,textarea{width:100%;border:1.5px solid var(--linha);border-radius:12px;padding:11px 12px;background:#fff;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cor)}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fundo-modal{position:fixed;inset:0;background:rgba(40,20,28,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.folha{background:var(--fundo);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom))}
+.folha .puxador{width:40px;height:5px;border-radius:5px;background:#dccfcc;margin:4px auto 10px}
+.folha h3{margin:4px 0 10px;font-size:19px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acoes .btn{flex:1}
+.lista-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--linha);cursor:pointer}
+.lista-item:last-child{border-bottom:0}
+.num{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grade2 .card{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--linha);background:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px}
+.chip.sel{background:var(--cor);border-color:var(--cor);color:#fff}
+.chip small{display:block;font-size:12px;opacity:.8}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#2d2226;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90%;text-align:center}
+.dia-cfg{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center;margin:8px 0}
+.dia-cfg input[type=time]{padding:8px}
+.interruptor{display:flex;align-items:center;gap:6px;font-size:14px}
+.interruptor input{width:20px;height:20px;min-height:0}
+.barra-prog{height:8px;background:#f0e4e6;border-radius:8px;overflow:hidden;margin-top:6px}
+.barra-prog i{display:block;height:100%;background:var(--cor)}
+.cliente-topo{background:linear-gradient(160deg,var(--cor),#e08aa3);color:#fff;padding:28px 20px 22px;border-radius:0 0 26px 26px}
+.cliente-topo h1{margin:0;font-size:24px}
+.cliente-topo p{margin:4px 0 0;opacity:.9}
+.passo{font-size:13px;font-weight:700;color:var(--cor);text-transform:uppercase;letter-spacing:.6px;margin:20px 4px 8px}
+.servico-op{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.servico-op.sel{border-color:var(--cor);box-shadow:0 0 0 2px var(--cor) inset}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+"use strict";
+/* ============ utilidades ============ */
+const CHAVE = "agendaNail_v1";
+const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DIAS_LONGO = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const FORMAS = {dinheiro:"Dinheiro",pix:"Pix",debito:"Cartão de débito",credito:"Cartão de crédito",pacote:"Pacote"};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const hm = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const paraMin = s => { const [h,m] = (s||"0:0").split(":").map(Number); return h*60 + (m||0); };
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const deIso = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const hojeIso = () => iso(new Date());
+const somaDias = (s,n) => { const d = deIso(s); d.setDate(d.getDate()+n); return iso(d); };
+const dataCurta = s => { const d = deIso(s); return DIAS[d.getDay()] + ", " + d.getDate() + "/" + String(d.getMonth()+1).padStart(2,"0"); };
+const dataLonga = s => { const d = deIso(s); return DIAS_LONGO[d.getDay()] + ", " + d.getDate() + " de " + MESES[d.getMonth()]; };
+const reais = v => (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const soNum = s => String(s||"").replace(/\D/g,"");
+const num = v => { const n = parseFloat(String(v).replace(",",".")); return isNaN(n) ? 0 : n; };
+function cod(obj){ const b = new TextEncoder().encode(JSON.stringify(obj)); let s=""; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function decod(t){ t = t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; const s = atob(t); const b = new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return JSON.parse(new TextDecoder().decode(b)); }
+function zap(numero, texto){ const n = soNum(numero); return "https://wa.me/" + n + "?text=" + encodeURIComponent(texto); }
+function abrir(url){ window.open(url, "_blank"); }
+function aviso(t){ const el = document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(), 2600); }
+function baseUrl(){ return location.href.split("#")[0]; }
+
+/* ============ dados ============ */
+function padrao(){
+  const sv = (nome,preco,duracao)=>({id:uid(),nome,preco,duracao});
+  const semana = {};
+  for(let i=0;i<7;i++) semana[i] = {on: i>=2 && i<=6, ini:540, fim:1080, pIni:720, pFim:780};
+  return {
+    perfil:{nome:"", whatsapp:"", ddi:"55", cor:"#b84a6b", domicilio:false, endereco:""},
+    servicos:[sv("Mão",35,40), sv("Pé",40,45), sv("Mão e pé",70,80), sv("Esmaltação em gel",80,60), sv("Alongamento em gel",160,150), sv("Manutenção do alongamento",110,100), sv("Unha de porcelana",170,150), sv("Spa dos pés",60,50)],
+    clientes:[], agendamentos:[], pedidos:[], pacotes:[], materiais:[], vendas:[],
+    horarios:{semana, passo:30, bloqueios:[]},
+    taxas:{dinheiro:0, pix:0, debito:1.99, credito:4.99}
+  };
+}
+let D;
+function carregar(){ try{ D = JSON.parse(localStorage.getItem(CHAVE)); }catch(e){ D = null; } if(!D){ D = padrao(); salvar(); } const p = padrao(); for(const k in p) if(D[k]===undefined) D[k]=p[k]; }
+function salvar(){ localStorage.setItem(CHAVE, JSON.stringify(D)); }
+const servico = id => D.servicos.find(s=>s.id===id);
+const cliente = id => D.clientes.find(c=>c.id===id);
+function aplicarCor(c){ document.documentElement.style.setProperty("--cor", c); const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=c; }
+
+/* ============ horários livres ============ */
+function janelaDoDia(data){
+  const h = D.horarios; if(h.bloqueios.includes(data)) return [];
+  const cfg = h.semana[deIso(data).getDay()]; if(!cfg || !cfg.on) return [];
+  let jan = [[cfg.ini, cfg.fim]];
+  if(cfg.pIni && cfg.pFim && cfg.pFim > cfg.pIni) jan = subtrai(jan, cfg.pIni, cfg.pFim);
+  return jan;
+}
+function subtrai(jan, a, b){ const r=[]; for(const [x,y] of jan){ if(b<=x || a>=y){ r.push([x,y]); continue; } if(a>x) r.push([x,a]); if(b<y) r.push([b,y]); } return r; }
+function ocupados(data, ignorarId){
+  const r = [];
+  D.agendamentos.forEach(a=>{ if(a.data===data && a.status!=="cancelado" && a.id!==ignorarId) r.push([a.inicio, a.inicio+a.duracao]); });
+  D.pedidos.forEach(p=>{ if(p.data===data && p.id!==ignorarId){ const s=servico(p.servicoId); r.push([p.inicio, p.inicio+(s?s.duracao:p.duracao||60)]); } });
+  return r;
+}
+function livresDoDia(data){
+  let jan = janelaDoDia(data);
+  for(const [a,b] of ocupados(data)) jan = subtrai(jan, a, b);
+  if(data===hojeIso()){ const n=new Date(); const agora=n.getHours()*60+n.getMinutes()+30; jan = subtrai(jan, 0, agora); }
+  return jan.filter(([a,b])=>b-a>=15);
+}
+function conflito(data, inicio, duracao, ignorarId){ return ocupados(data, ignorarId).some(([a,b])=> inicio < b && inicio+duracao > a); }
+function inicios(jan, dur, passo){ const r=[]; for(const [a,b] of jan){ let t = Math.ceil(a/passo)*passo; for(; t+dur<=b; t+=passo) r.push(t); } return r; }
+
+/* ============ estado da tela ============ */
+let aba = "agenda", diaSel = hojeIso(), modoAgenda = "dia", mesVer = hojeIso().slice(0,7), mesFin = hojeIso().slice(0,7), subMais = null, busca = "";
+
+function render(){
+  aplicarCor(D.perfil.cor);
+  const pend = D.pedidos.length;
+  const titulos = {agenda:"Agenda", pedidos:"Pedidos", clientes:"Clientes", financas:"Finanças", mais:"Mais"};
+  let corpo = "";
+  if(aba==="agenda") corpo = telaAgenda();
+  if(aba==="pedidos") corpo = telaPedidos();
+  if(aba==="clientes") corpo = telaClientes();
+  if(aba==="financas") corpo = telaFinancas();
+  if(aba==="mais") corpo = subMais ? telaSub(subMais) : telaMais();
+  const nome = D.perfil.nome ? "Olá, " + esc(D.perfil.nome.split(" ")[0]) : "Sua agenda de unhas";
+  $("#app").innerHTML = `
+    <header class="topo"><div><div class="sub">${nome}</div><h1>${subMais && aba==="mais" ? esc(TIT_SUB[subMais]) : titulos[aba]}</h1></div>
+      ${subMais && aba==="mais" ? `<button class="icone" data-a="voltar" aria-label="Voltar">←</button>` : aba==="agenda" ? `<button class="icone" data-a="hoje" aria-label="Ir para hoje">Hoje</button>` : ""}
+    </header>
+    <main>${corpo}</main>
+    ${aba==="agenda" ? `<button class="fab" data-a="novoAtend" aria-label="Novo atendimento">+</button>` : ""}
+    <nav class="barra"><div class="dentro">
+      ${[["agenda","📅","Agenda"],["pedidos","🔔","Pedidos"],["clientes","👤","Clientes"],["financas","💰","Finanças"],["mais","☰","Mais"]].map(([k,i,t])=>`
+      <button class="${aba===k?"ativo":""}" data-aba="${k}"><span class="ic">${i}</span>${t}${k==="pedidos"&&pend?`<span class="bolinha">${pend}</span>`:""}</button>`).join("")}
+    </div></nav>`;
+  if(aba==="mais" && subMais==="link") prepararLink();
+}
+
+/* ---------- Agenda ---------- */
+function telaAgenda(){
+  let h = `<div class="seg" style="margin:4px 0 8px"><button class="${modoAgenda==="dia"?"ativo":""}" data-a="modo" data-v="dia">Dia</button><button class="${modoAgenda==="mes"?"ativo":""}" data-a="modo" data-v="mes">Mês</button></div>`;
+  if(modoAgenda==="mes") return h + telaMes();
+  const ini = somaDias(diaSel, -3);
+  h += `<div class="semana">`;
+  for(let i=0;i<14;i++){
+    const d = somaDias(ini,i), dt = deIso(d);
+    const qt = D.agendamentos.filter(a=>a.data===d && a.status!=="cancelado").length;
+    const fechado = janelaDoDia(d).length===0;
+    h += `<div class="dia ${d===diaSel?"sel":""} ${fechado?"fechado":""}" data-a="dia" data-v="${d}"><div class="dsem">${DIAS[dt.getDay()]}</div><div class="dnum">${dt.getDate()}</div><div class="pto">${"<i></i>".repeat(Math.min(qt,3))}</div></div>`;
+  }
+  h += `</div><h2>${dataLonga(diaSel)}${diaSel===hojeIso()?" · hoje":""}</h2>`;
+  const doDia = D.agendamentos.filter(a=>a.data===diaSel).sort((a,b)=>a.inicio-b.inicio);
+  const ped = D.pedidos.filter(p=>p.data===diaSel);
+  if(ped.length) h += `<div class="card livre" data-aba="pedidos" style="cursor:pointer;color:var(--cor);border-color:var(--cor)">🔔 ${ped.length} pedido(s) esperando você confirmar neste dia</div>`;
+  const livres = livresDoDia(diaSel);
+  const itens = doDia.map(a=>({t:a.inicio, html:cardAtend(a)})).concat(livres.map(([a,b])=>({t:a, html:`<div class="card livre">Livre das ${hm(a)} às ${hm(b)}</div>`}))).sort((x,y)=>x.t-y.t);
+  if(!itens.length) h += `<div class="vazio">${!janelaDoDia(diaSel).length ? "Você não atende neste dia.<br><span class='peq'>Mude em Mais › Meus horários.</span>" : diaSel===hojeIso() ? "Nenhum horário livre no resto de hoje." : "Dia cheio."}</div>`;
+  h += itens.map(i=>i.html).join("");
+  return h;
+}
+function cardAtend(a){
+  const c = cliente(a.clienteId), s = servico(a.servicoId);
+  const st = a.status==="concluido" ? `<span class="etq ok">Concluído</span>` : a.status==="cancelado" ? `<span class="etq cinza">Cancelado</span>` : "";
+  return `<div class="card atend ${a.status}" data-a="verAtend" data-v="${a.id}"><div class="faixa"></div>
+    <div class="hora">${hm(a.inicio)}<small>${hm(a.inicio+a.duracao)}</small></div>
+    <div style="flex:1"><div class="forte">${esc(c?c.nome:"Cliente")}</div><div class="suave">${esc(s?s.nome:a.servicoNome||"Serviço")} · ${reais(a.preco)}${a.local==="domicilio"?" · 🏠 domicílio":""}</div></div>
+    <div>${st}</div></div>`;
+}
+function telaMes(){
+  const [y,m] = mesVer.split("-").map(Number);
+  const pri = new Date(y,m-1,1), ult = new Date(y,m,0).getDate();
+  let h = `<div class="linha entre" style="margin:8px 0"><button class="icone" data-a="mesNav" data-v="-1">‹</button><div class="forte" style="text-transform:capitalize">${MESES[m-1]} ${y}</div><button class="icone" data-a="mesNav" data-v="1">›</button></div><div class="mes">`;
+  h += DIAS.map(d=>`<div class="cab">${d}</div>`).join("");
+  for(let i=0;i<pri.getDay();i++) h += `<div class="c fora"></div>`;
+  for(let d=1; d<=ult; d++){
+    const ds = iso(new Date(y,m-1,d));
+    const qt = D.agendamentos.filter(a=>a.data===ds && a.status!=="cancelado").length;
+    const fechado = janelaDoDia(ds).length===0;
+    h += `<div class="c ${ds===hojeIso()?"hoje":""} ${fechado?"fechado":""}" data-a="irDia" data-v="${ds}">${d}${qt?`<small>${qt}</small>`:""}</div>`;
+  }
+  h += `</div><p class="suave peq" style="margin:12px 4px">O número em cada dia é a quantidade de atendimentos. Dias cinza: você não atende.</p>`;
+  return h;
+}
+
+/* ---------- Pedidos ---------- */
+function telaPedidos(){
+  let h = `<div class="card"><div class="forte">Chegou pedido no WhatsApp?</div><div class="suave" style="margin:4px 0 10px">No WhatsApp, segure a mensagem da cliente e toque em <b>Copiar</b>. Depois toque aqui:</div><button class="btn cheio" data-a="colarPedido">📋 Colar pedido do WhatsApp</button>
+    <div class="acoes"><button class="btn sec" data-a="sub" data-v="link">Pegar meu link de agendamento</button></div></div>`;
+  if(!D.pedidos.length) return h + `<div class="vazio">Nenhum pedido esperando.</div>`;
+  h += `<h2>Esperando você (${D.pedidos.length})</h2>`;
+  D.pedidos.slice().sort((a,b)=>(a.data+hm(a.inicio)).localeCompare(b.data+hm(b.inicio))).forEach(p=>{
+    const s = servico(p.servicoId);
+    const choque = conflito(p.data, p.inicio, s?s.duracao:60, p.id);
+    h += `<div class="card"><div class="linha entre"><div><div class="forte">${esc(p.nome)}</div><div class="suave">${esc(s?s.nome:p.servicoNome)} · ${dataCurta(p.data)} às ${hm(p.inicio)}${p.local==="domicilio"?" · 🏠 domicílio":""}</div>${p.obs?`<div class="peq suave" style="margin-top:4px">“${esc(p.obs)}”</div>`:""}</div></div>
+      ${choque?`<div class="etq alerta" style="margin-top:8px">Este horário já tem outro atendimento</div>`:""}
+      <div class="acoes"><button class="btn" data-a="confirmaPedido" data-v="${p.id}">Confirmar</button><button class="btn contorno" data-a="recusaPedido" data-v="${p.id}">Recusar</button></div></div>`;
+  });
+  return h;
+}
+
+/* ---------- Clientes ---------- */
+function telaClientes(){
+  let h = `<div class="linha" style="margin:4px 0 6px"><input id="busca" placeholder="Buscar cliente" value="${esc(busca)}"><button class="btn" data-a="novaCliente" style="white-space:nowrap">+ Nova</button></div>`;
+  const lista = D.clientes.filter(c=>!busca || c.nome.toLowerCase().includes(busca.toLowerCase()) || soNum(c.tel).includes(soNum(busca)||"§")).sort((a,b)=>a.nome.localeCompare(b.nome));
+  if(!lista.length) return h + `<div class="vazio">${D.clientes.length?"Ninguém com esse nome.":"Nenhuma cliente ainda. Ela entra aqui quando você marca o primeiro atendimento."}</div>`;
+  h += `<div class="card">` + lista.map(c=>{
+    const at = D.agendamentos.filter(a=>a.clienteId===c.id && a.status==="concluido");
+    const ult = at.map(a=>a.data).sort().pop();
+    const pac = D.pacotes.filter(p=>p.clienteId===c.id && p.usadas<p.sessoes).length;
+    return `<div class="lista-item" data-a="verCliente" data-v="${c.id}"><div><div class="forte">${esc(c.nome)} ${pac?`<span class="etq">pacote</span>`:""}</div><div class="suave peq">${esc(c.tel||"sem telefone")}${ult?" · última vez "+dataCurta(ult):""}</div></div><span class="suave">›</span></div>`;
+  }).join("") + `</div>`;
+  return h;
+}
+
+/* ---------- Finanças ---------- */
+function telaFinancas(){
+  const [y,m] = mesFin.split("-").map(Number);
+  const doMes = D.agendamentos.filter(a=>a.status==="concluido" && a.data.slice(0,7)===mesFin);
+  const vendas = D.vendas.filter(v=>v.data.slice(0,7)===mesFin);
+  let bruto=0, taxa=0; const porForma={}, porServ={};
+  doMes.forEach(a=>{ const p=a.pagamento||{forma:"dinheiro",valor:a.preco,taxa:0}; if(p.forma!=="pacote"){ bruto+=p.valor; taxa+=p.taxa; porForma[p.forma]=(porForma[p.forma]||0)+p.valor; } const s=servico(a.servicoId); const n=s?s.nome:a.servicoNome||"Serviço"; porServ[n]=porServ[n]||{q:0,v:0}; porServ[n].q++; porServ[n].v+= p.forma==="pacote"?0:p.valor; });
+  vendas.forEach(v=>{ bruto+=v.valor; taxa+=v.taxa; porForma[v.forma]=(porForma[v.forma]||0)+v.valor; });
+  const liq = bruto - taxa;
+  const ticket = doMes.length ? bruto/doMes.length : 0;
+  const prev = D.agendamentos.filter(a=>a.status==="marcado" && a.data.slice(0,7)===mesFin && a.data>=hojeIso()).reduce((s,a)=>s+a.preco,0);
+  let h = `<div class="linha entre" style="margin:4px 0 10px"><button class="icone" data-a="finNav" data-v="-1">‹</button><div class="forte" style="text-transform:capitalize">${MESES[m-1]} ${y}</div><button class="icone" data-a="finNav" data-v="1">›</button></div>
+  <div class="card" style="background:var(--cor);color:#fff;border:0"><div class="peq" style="opacity:.85">Ficou para você (já sem as taxas)</div><div class="num" style="font-size:32px">${reais(liq)}</div><div class="peq" style="opacity:.85">Entrou ${reais(bruto)} · taxas de cartão ${reais(taxa)}</div></div>
+  <div class="grade2"><div class="card"><div class="suave peq">Atendimentos</div><div class="num">${doMes.length}</div></div><div class="card"><div class="suave peq">Ticket médio</div><div class="num">${reais(ticket)}</div></div>
+  <div class="card"><div class="suave peq">Pacotes vendidos</div><div class="num">${vendas.length}</div></div><div class="card"><div class="suave peq">Ainda vai entrar</div><div class="num">${reais(prev)}</div></div></div>`;
+  const formas = Object.entries(porForma).sort((a,b)=>b[1]-a[1]);
+  if(formas.length){ h += `<h2>Por forma de pagamento</h2><div class="card">` + formas.map(([f,v])=>`<div class="lista-item" style="cursor:default"><span>${FORMAS[f]||f}</span><span class="forte">${reais(v)}</span></div>`).join("") + `</div>`; }
+  const servs = Object.entries(porServ).sort((a,b)=>b[1].q-a[1].q);
+  if(servs.length){ const max = servs[0][1].q; h += `<h2>Serviços mais feitos</h2><div class="card">` + servs.map(([n,o])=>`<div style="margin:8px 0"><div class="linha entre"><span>${esc(n)}</span><span class="suave peq">${o.q}x · ${reais(o.v)}</span></div><div class="barra-prog"><i style="width:${o.q/max*100}%"></i></div></div>`).join("") + `</div>`; }
+  if(!doMes.length && !vendas.length) h += `<div class="vazio">Nada concluído neste mês ainda.<br><span class="peq">Ao terminar um atendimento, toque nele e em “Concluir e receber”.</span></div>`;
+  return h;
+}
+
+/* ---------- Mais ---------- */
+const TIT_SUB = {horarios:"Meus horários", servicos:"Serviços", pacotes:"Pacotes", materiais:"Materiais", link:"Link de agendamento", story:"Story de horários livres", perfil:"Meu perfil e taxas", backup:"Cópia de segurança"};
+function telaMais(){
+  const baixo = D.materiais.filter(m=>m.qtd<=m.min).length;
+  const itens = [["link","🔗","Link de agendamento","Mande para as clientes marcarem sozinhas"],["story","📸","Story de horários livres","Imagem com as vagas para postar"],["horarios","🕘","Meus horários","Dias e horas em que você atende"],["servicos","💅","Serviços","Preço e duração de cada um"],["pacotes","🎁","Pacotes","Pacote mensal com desconto"],["materiais","🧴","Materiais", baixo? baixo+" item(ns) acabando":"Controle dos seus produtos"],["perfil","⚙️","Meu perfil e taxas","Nome, WhatsApp, cor e taxas do cartão"],["backup","💾","Cópia de segurança","Guarde seus dados para não perder"]];
+  let h = "";
+  if(!D.perfil.nome || !D.perfil.whatsapp) h += `<div class="card" style="border-color:var(--cor)"><div class="forte">Comece por aqui</div><div class="suave" style="margin:4px 0 10px">Coloque seu nome e WhatsApp para os pedidos chegarem até você.</div><button class="btn cheio" data-a="sub" data-v="perfil">Preencher meu perfil</button></div>`;
+  h += `<div class="card">` + itens.map(([k,i,t,d])=>`<div class="lista-item" data-a="sub" data-v="${k}"><div class="linha"><span style="font-size:22px">${i}</span><div><div class="forte">${t}</div><div class="suave peq" ${k==="materiais"&&baixo?'style="color:var(--alerta)"':""}>${d}</div></div></div><span class="suave">›</span></div>`).join("") + `</div>`;
+  return h;
+}
+function telaSub(k){
+  if(k==="horarios"){
+    const h = D.horarios;
+    let s = `<div class="card"><div class="suave peq">Marque os dias em que atende e o horário. A pausa (almoço) fica fechada para as clientes.</div>`;
+    for(let i=0;i<7;i++){ const c=h.semana[i];
+      s += `<div style="border-top:1px solid var(--linha);padding:8px 0"><label class="interruptor"><input type="checkbox" data-cfg="on" data-d="${i}" ${c.on?"checked":""}> <b>${DIAS_LONGO[i]}</b></label>
+      ${c.on?`<div class="duas" style="margin-top:6px"><label class="campo" style="margin:0"><span>Começa</span><input type="time" data-cfg="ini" data-d="${i}" value="${hm(c.ini)}"></label><label class="campo" style="margin:0"><span>Termina</span><input type="time" data-cfg="fim" data-d="${i}" value="${hm(c.fim)}"></label>
+      <label class="campo" style="margin:0"><span>Pausa de</span><input type="time" data-cfg="pIni" data-d="${i}" value="${c.pIni?hm(c.pIni):""}"></label><label class="campo" style="margin:0"><span>até</span><input type="time" data-cfg="pFim" data-d="${i}" value="${c.pFim?hm(c.pFim):""}"></label></div>`:""}</div>`; }
+    s += `</div><div class="card"><label class="campo"><span>As clientes podem escolher horários de quantos em quantos minutos?</span><select data-cfg="passo">${[15,30,60].map(p=>`<option value="${p}" ${h.passo===p?"selected":""}>${p} minutos</option>`).join("")}</select></label></div>
+    <h2>Dias de folga</h2><div class="card"><div class="suave peq">Feriado, viagem, curso: o dia some do link.</div><div class="linha" style="margin-top:8px"><input type="date" id="novoBloqueio" min="${hojeIso()}"><button class="btn" data-a="addBloqueio">Fechar</button></div>
+    ${h.bloqueios.filter(b=>b>=hojeIso()).sort().map(b=>`<div class="lista-item" style="cursor:default"><span>${dataLonga(b)}</span><button class="btn sec" data-a="tiraBloqueio" data-v="${b}">Abrir</button></div>`).join("")}</div>`;
+    return s;
+  }
+  if(k==="servicos"){
+    return `<button class="btn cheio" data-a="editServ" style="margin:6px 0">+ Novo serviço</button><div class="card">` + D.servicos.map(s=>`<div class="lista-item" data-a="editServ" data-v="${s.id}"><div><div class="forte">${esc(s.nome)}</div><div class="suave peq">${s.duracao} min</div></div><span class="forte">${reais(s.preco)}</span></div>`).join("") + `</div>`;
+  }
+  if(k==="pacotes"){
+    let s = `<div class="card"><div class="forte">Pacote mensal</div><div class="suave peq" style="margin:4px 0 10px">A cliente paga um valor fechado por várias sessões. Ao concluir um atendimento dela, o app desconta uma sessão.</div><button class="btn cheio" data-a="novoPacote">+ Vender pacote</button></div>`;
+    const ativos = D.pacotes.filter(p=>p.usadas<p.sessoes), fim = D.pacotes.filter(p=>p.usadas>=p.sessoes);
+    if(ativos.length){ s += `<h2>Ativos</h2><div class="card">` + ativos.map(p=>{ const c=cliente(p.clienteId), sv=servico(p.servicoId); return `<div style="padding:10px 0;border-bottom:1px solid var(--linha)"><div class="linha entre"><span class="forte">${esc(c?c.nome:"Cliente")}</span><span class="peq suave">${p.usadas} de ${p.sessoes}</span></div><div class="suave peq">${esc(sv?sv.nome:"Serviço")} · ${reais(p.preco)}</div><div class="barra-prog"><i style="width:${p.usadas/p.sessoes*100}%"></i></div></div>`; }).join("") + `</div>`; }
+    if(fim.length){ s += `<h2>Terminados</h2><div class="card">` + fim.slice(-10).reverse().map(p=>{ const c=cliente(p.clienteId); return `<div class="lista-item" style="cursor:default"><span>${esc(c?c.nome:"Cliente")}</span><span class="suave peq">${p.sessoes} sessões · ${dataCurta(p.criado)}</span></div>`; }).join("") + `</div>`; }
+    if(!D.pacotes.length) s += `<div class="vazio">Nenhum pacote vendido ainda.</div>`;
+    return s;
+  }
+  if(k==="materiais"){
+    return `<button class="btn cheio" data-a="editMat" style="margin:6px 0">+ Novo material</button>` + (D.materiais.length ? `<div class="card">` + D.materiais.slice().sort((a,b)=>(a.qtd<=a.min?0:1)-(b.qtd<=b.min?0:1)||a.nome.localeCompare(b.nome)).map(m=>`<div class="lista-item" style="cursor:default"><div data-a="editMat" data-v="${m.id}" style="flex:1;cursor:pointer"><div class="forte">${esc(m.nome)} ${m.qtd<=m.min?`<span class="etq alerta">comprar</span>`:""}</div><div class="suave peq">Avisar quando tiver ${m.min} ou menos</div></div><div class="linha"><button class="icone" data-a="matQtd" data-v="${m.id}" data-d="-1">−</button><b style="min-width:26px;text-align:center">${m.qtd}</b><button class="icone" data-a="matQtd" data-v="${m.id}" data-d="1">+</button></div></div>`).join("") + `</div>` : `<div class="vazio">Cadastre esmaltes, géis, lixas, tips... O app avisa quando estiver acabando.</div>`);
+  }
+  if(k==="link"){
+    if(!D.perfil.nome || !D.perfil.whatsapp) return `<div class="card"><div class="forte">Falta seu perfil</div><div class="suave" style="margin:4px 0 10px">Para o pedido chegar até você, o link precisa do seu nome e WhatsApp.</div><button class="btn cheio" data-a="sub" data-v="perfil">Preencher meu perfil</button></div>`;
+    const p = D.perfil; const dias = Object.keys(montaVagas().f).length;
+    return `<h2>O que a cliente vê</h2><div class="card">
+      <label class="campo"><span>Nome que aparece no topo</span><input data-pf="nome" value="${esc(p.nome)}"></label>
+      <label class="campo"><span>Especialização</span><input data-pf="especialidade" value="${esc(p.especialidade||"")}" placeholder="Ex.: Alongamento em gel e nail art"></label>
+      <label class="campo"><span>Recado de boas-vindas</span><input data-pf="boasVindas" value="${esc(p.boasVindas||"")}" placeholder="${esc(BOAS_VINDAS)}"></label>
+      <label class="campo"><span>Endereço, com cidade (aparece com mapa; deixe vazio para não mostrar)</span><input data-pf="endereco" value="${esc(p.endereco)}"></label>
+      <label class="interruptor" style="margin:12px 0"><input type="checkbox" data-pf="domicilio" ${p.domicilio?"checked":""}> Também atendo a domicílio</label>
+      <label class="campo"><span>Instagram</span><input data-pf="instagram" value="${esc(p.instagram||"")}" placeholder="@seuperfil"></label>
+      <div class="suave peq">O horário de funcionamento sai sozinho de <a href="#" data-a="sub" data-v="horarios" style="color:var(--cor)">Meus horários</a>${resumoHorario()?": "+esc(resumoHorario()).replace(/\n/g,"; "):""}.</div>
+      <div class="suave peq" style="margin-top:6px">A foto de cada serviço aparece ao lado dele. Escolha em <a href="#" data-a="sub" data-v="servicos" style="color:var(--cor)">Serviços</a>.</div></div>
+      <h2>Nome do link</h2><div class="card"><label class="campo" style="margin-top:0"><span>Só letras e números, sem espaço</span><input data-pf="nomeLink" value="${esc(p.nomeLink||"")}" placeholder="leticianails" autocapitalize="off"></label><div class="suave peq">O link fica assim: is.gd/${esc(limpaNome(p.nomeLink)||"leticianails")}_${diaMes()}. O fim muda com o dia, porque cada link guarda as vagas daquele dia.</div></div>
+      <h2>Mensagem que vai junto com o link</h2><div class="card"><textarea data-pf="msgLink" rows="3" placeholder="${esc(MSG_LINK)}">${esc(p.msgLink||"")}</textarea><div class="suave peq" style="margin-top:6px">O link entra sozinho no fim da mensagem.</div></div>
+      <div class="card"><div class="forte">Seu link</div><div id="linkTxt" class="forte" style="color:var(--cor);word-break:break-all;margin:6px 0">${esc(linkAtual())}</div><div class="suave" style="margin:4px 0 10px">Mostra as vagas dos próximos 21 dias (${dias} dia(s) com horário livre). <b>O link sai com o que está escrito acima e com as vagas de agora.</b> Mudou alguma coisa? Copie ou mande o link de novo: o link antigo continua mostrando o que era antes.</div>
+      <div class="acoes"><button class="btn zap" data-a="linkZap">Mandar no WhatsApp</button><button class="btn sec" data-a="linkCopiar">Copiar link</button></div>
+      <div class="acoes"><button class="btn contorno" data-a="linkVer">Ver como a cliente vê</button></div></div>
+      <div class="card"><div class="forte">Dica</div><div class="suave peq">Coloque o link no status do WhatsApp e na bio do Instagram toda semana, junto com o story de horários livres.</div></div>`;
+  }
+  if(k==="story"){
+    return `<div class="card"><label class="campo"><span>Quantos dias mostrar</span><select id="stDias">${[3,5,7].map(n=>`<option ${n===5?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label class="campo"><span>Cor de fundo</span><input type="color" id="stCor" value="${esc(D.perfil.cor)}" style="height:48px;padding:4px"></label>
+      <label class="campo"><span>Estilo</span><select id="stEstilo"><option value="degrade">Degradê</option><option value="liso">Liso</option><option value="claro">Claro</option></select></label>
+      <label class="campo"><span>Sua foto (opcional)</span><input type="file" id="stFoto" accept="image/*"></label>
+      <button class="btn cheio" data-a="stGerar">Gerar imagem</button></div><div id="stSaida"></div>`;
+  }
+  if(k==="perfil"){
+    const p = D.perfil, t = D.taxas;
+    return `<div class="card"><label class="campo"><span>Seu nome (aparece para as clientes)</span><input data-pf="nome" value="${esc(p.nome)}" placeholder="Ex.: Ana Nails"></label>
+      <div class="duas" style="grid-template-columns:80px 1fr"><label class="campo"><span>País</span><input data-pf="ddi" value="${esc(p.ddi)}" inputmode="numeric"></label><label class="campo"><span>WhatsApp com DDD</span><input data-pf="whatsapp" value="${esc(p.whatsapp)}" inputmode="tel" placeholder="11 99999-9999"></label></div>
+      <label class="campo"><span>Endereço do espaço (opcional)</span><input data-pf="endereco" value="${esc(p.endereco)}"></label>
+      <label class="interruptor" style="margin:12px 0"><input type="checkbox" data-pf="domicilio" ${p.domicilio?"checked":""}> Também atendo a domicílio</label>
+      <label class="campo"><span>Cor do app</span><input type="color" data-pf="cor" value="${esc(p.cor)}" style="height:48px;padding:4px"></label></div>
+      <h2>Taxas da maquininha (%)</h2><div class="card"><div class="suave peq">Já entram descontadas quando você conclui o atendimento.</div><div class="duas">
+      ${["debito","credito","pix","dinheiro"].map(f=>`<label class="campo"><span>${FORMAS[f]}</span><input data-tx="${f}" value="${String(t[f]).replace(".",",")}" inputmode="decimal"></label>`).join("")}</div></div>`;
+  }
+  if(k==="backup"){
+    return `<div class="card"><div class="forte">Por que fazer</div><div class="suave" style="margin:4px 0 10px">Seus dados ficam só neste celular. Se trocar de aparelho ou limpar o navegador, eles somem. Faça uma cópia toda semana e guarde no seu e-mail ou Drive.</div>
+      <button class="btn cheio" data-a="bkSalvar">Baixar cópia dos meus dados</button></div>
+      <div class="card"><div class="forte">Voltar uma cópia</div><div class="suave peq" style="margin:4px 0 10px">Substitui tudo o que está no app pelo que está na cópia.</div><input type="file" id="bkArq" accept=".json,application/json"></div>`;
+  }
+  return "";
+}
+
+/* ============ link da cliente ============ */
+function montaVagas(){
+  const f = {}; for(let i=0;i<21;i++){ const d = somaDias(hojeIso(), i); const l = livresDoDia(d); if(l.length) f[d] = l; }
+  return {f};
+}
+/* fotos fixas dos serviços: arquivos na pasta fotos/ do site, ao lado do index.html */
+const FOTOS = [];
+const urlFoto = f => new URL("fotos/" + encodeURIComponent(f), location.href.split("#")[0]).href;
+/* "Ter a Sáb · 9h às 18h", juntando os dias seguidos com o mesmo horário */
+function resumoHorario(){
+  const sem = D.horarios.semana, h = m => (m%60 ? hm(m).replace(":","h") : Math.floor(m/60)+"h");
+  const ordem = [1,2,3,4,5,6,0], grupos = [];
+  ordem.forEach(d=>{ const c = sem[d]; if(!c.on) return; const chave = c.ini+"-"+c.fim; const ult = grupos[grupos.length-1];
+    if(ult && ult.chave===chave && ordem.indexOf(ult.fim)===ordem.indexOf(d)-1){ ult.fim=d; } else grupos.push({chave, ini:d, fim:d, a:c.ini, b:c.fim}); });
+  return grupos.map(g=>(g.ini===g.fim ? DIAS[g.ini] : DIAS[g.ini]+" a "+DIAS[g.fim]) + " · " + h(g.a) + " às " + h(g.b)).join("\n");
+}
+const BOAS_VINDAS = "Escolha o melhor horário para você 💅";
+const MSG_LINK = "Agende seu horário comigo por aqui 💅";
+/* encurta pelo is.gd (grátis, sem conta). Se falhar, usa o link inteiro. */
+const limpaNome = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,22);
+const diaMes = () => hojeIso().slice(8,10) + hojeIso().slice(5,7);
+async function encurtarComNome(url){
+  const nome = limpaNome(D.perfil.nomeLink);
+  if(nome){
+    for(const suf of ["","b","c","d","e"]){
+      try{ return await encurtar(url, nome + "_" + diaMes() + suf); }catch(e){ if(!/exist|pick/i.test(e.message)) break; }
+    }
+  }
+  return encurtar(url);
+}
+function encurtar(url, apelido){
+  return new Promise((ok, erro)=>{
+    const nome = "cbEnc" + Math.random().toString(36).slice(2,8);
+    const s = document.createElement("script");
+    const fim = ()=>{ clearTimeout(t); delete window[nome]; s.remove(); };
+    const t = setTimeout(()=>{ fim(); erro(new Error("tempo")); }, 8000);
+    window[nome] = r => { fim(); r && r.shorturl ? ok(r.shorturl) : erro(new Error(r && r.errormessage || "erro")); };
+    s.onerror = ()=>{ fim(); erro(new Error("rede")); };
+    s.src = "https://is.gd/create.php?format=json&callback=" + nome + (apelido ? "&shorturl=" + encodeURIComponent(apelido) : "") + "&url=" + encodeURIComponent(url);
+    document.head.appendChild(s);
+  });
+}
+function linkAtual(){ const l = linkAgendamento(); return D.linkCache && D.linkCache.longo===l && D.linkCache.curto ? D.linkCache.curto : l; }
+function mostraLink(txt){ const el = $("#linkTxt"); if(el) el.textContent = txt || linkAtual(); }
+async function prepararLink(){
+  if(!D.perfil.nome || !D.perfil.whatsapp) return;
+  const l = linkAgendamento();
+  if(D.linkCache && D.linkCache.longo===l && D.linkCache.curto){ mostraLink(); return; }
+  mostraLink("Preparando o link curto...");
+  try{ const c = await encurtarComNome(l); if(linkAgendamento()===l){ D.linkCache = {longo:l, curto:c}; salvar(); } }catch(e){}
+  mostraLink();
+}
+function linkAgendamento(){
+  const p = D.perfil;
+  const dados = {n:p.nome, w:soNum(p.ddi)+soNum(p.whatsapp), c:p.cor, e:p.endereco, b:p.boasVindas||"", dm:p.domicilio?1:0, ps:D.horarios.passo, g:deIso(hojeIso()).getTime(),
+    es:p.especialidade||"", ig:(p.instagram||"").replace(/^@/,"").trim(), hf:resumoHorario(),
+    s:D.servicos.map(s=>s.foto?[s.id,s.nome,s.preco,s.duracao,s.foto]:[s.id,s.nome,s.preco,s.duracao]), f:montaVagas().f};
+  return baseUrl() + "#agendar=" + cod(dados);
+}
+function telaCliente(dados){
+  aplicarCor(dados.c || "#b84a6b");
+  const st = {serv:null, dia:null, hora:null, local:"salao"};
+  const velho = Date.now() - dados.g > 3*86400000;
+  function desenha(){
+    const serv = dados.s.find(s=>s[0]===st.serv);
+    const dias = Object.keys(dados.f).filter(d=>d>=hojeIso()).sort();
+    const disp = serv ? dias.filter(d=>inicios(dados.f[d], serv[3], dados.ps).length) : dias;
+    let h = `<div class="cliente-topo"><h1>${esc(dados.n)}</h1>${dados.es?`<p class="forte">${esc(dados.es)}</p>`:""}<p>${esc(dados.b || BOAS_VINDAS)}</p></div><main>`;
+    if(velho) h += `<div class="card peq suave" style="margin-top:14px">Este link tem alguns dias. Se o horário não estiver mais livre, ${esc(dados.n)} vai te avisar.</div>`;
+    if(!st.serv){
+      h += `<div class="card" style="margin-top:14px">`;
+      if(dados.hf) h += `<div class="linha" style="align-items:flex-start"><span>🕘</span><div><div class="forte">Funcionamento</div><div class="suave" style="white-space:pre-line">${esc(dados.hf)}</div></div></div>`;
+      if(dados.e) h += `<div class="linha" style="align-items:flex-start;margin-top:12px"><span>📍</span><div style="flex:1"><div class="forte">Onde fica</div><div class="suave">${esc(dados.e)}</div></div></div>
+        <iframe title="Mapa" loading="lazy" src="https://www.google.com/maps/embed?origin=mfe&pb=!1m2!2m1!1s${encodeURIComponent(dados.e)}" style="width:100%;height:190px;border:0;border-radius:12px;margin-top:10px"></iframe>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dados.e)}" target="_blank" rel="noopener" class="peq" style="color:var(--cor);font-weight:600">Abrir no mapa ›</a>`;
+      if(dados.dm) h += `<div class="linha" style="margin-top:12px"><span>🏠</span><div class="forte">Também atende a domicílio</div></div>`;
+      h += `<div class="acoes"><a class="btn zap" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${zap(dados.w, "Oi, " + dados.n + "! ")}">WhatsApp</a>${dados.ig?`<a class="btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(dados.ig)}">Instagram</a>`:""}</div></div>`;
+    }
+    h += `<div class="passo">1 · Serviço</div>` + dados.s.map(s=>`<div class="card servico-op ${st.serv===s[0]?"sel":""}" data-c="serv" data-v="${esc(s[0])}">${s[4]?`<img src="${esc(urlFoto(s[4]))}" alt="" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:12px;margin-right:12px;flex:0 0 auto">`:""}<div style="flex:1"><div class="forte">${esc(s[1])}</div><div class="suave peq">${s[3]} min</div></div><div class="forte">${reais(s[2])}</div></div>`).join("");
+    if(serv){
+      h += `<div class="passo">2 · Dia</div>`;
+      h += disp.length ? `<div class="chips">` + disp.map(d=>`<button class="chip ${st.dia===d?"sel":""}" data-c="dia" data-v="${d}">${dataCurta(d)}</button>`).join("") + `</div>` : `<div class="card suave">Sem vaga para este serviço nos próximos dias. Fale direto com ${esc(dados.n)} pelo WhatsApp.</div>`;
+    }
+    if(serv && st.dia){
+      const hs = inicios(dados.f[st.dia], serv[3], dados.ps).filter(t=> st.dia!==hojeIso() || t > new Date().getHours()*60+new Date().getMinutes()+30);
+      h += `<div class="passo">3 · Horário</div><div class="chips">` + hs.map(t=>`<button class="chip ${st.hora===t?"sel":""}" data-c="hora" data-v="${t}">${hm(t)}</button>`).join("") + `</div>`;
+    }
+    if(serv && st.dia && st.hora!==null){
+      h += `<div class="passo">4 · Seus dados</div><div class="card"><label class="campo"><span>Seu nome</span><input id="cNome" autocomplete="name"></label><label class="campo"><span>Seu WhatsApp com DDD</span><input id="cTel" inputmode="tel" autocomplete="tel"></label>
+        ${dados.dm?`<label class="campo"><span>Onde</span><select id="cLocal"><option value="salao">No espaço dela</option><option value="domicilio">Na minha casa</option></select></label>`:""}
+        <label class="campo"><span>Algum recado? (opcional)</span><input id="cObs" placeholder="Ex.: quero a cor do mês"></label></div>
+        <div class="card" style="background:var(--cor2);border:0"><b>${esc(serv[1])}</b><br>${dataLonga(st.dia)} às ${hm(st.hora)} · ${reais(serv[2])}</div>
+        <button class="btn zap cheio" data-c="enviar" style="margin:6px 0 30px">Enviar pedido pelo WhatsApp</button>
+        <p class="suave peq" style="text-align:center;margin-top:-18px;padding-bottom:30px">O horário fica marcado quando ${esc(dados.n)} confirmar.</p>`;
+    }
+    h += `</main>`;
+    const nome = $("#cNome")?.value, tel = $("#cTel")?.value, obs=$("#cObs")?.value;
+    $("#app").innerHTML = h;
+    if(nome && $("#cNome")) $("#cNome").value = nome; if(tel && $("#cTel")) $("#cTel").value = tel; if(obs && $("#cObs")) $("#cObs").value = obs;
+  }
+  document.addEventListener("click", e=>{
+    const el = e.target.closest("[data-c]"); if(!el) return;
+    const c = el.dataset.c, v = el.dataset.v;
+    if(c==="serv"){ st.serv=v; st.dia=null; st.hora=null; desenha(); }
+    if(c==="dia"){ st.dia=v; st.hora=null; desenha(); }
+    if(c==="hora"){ st.hora=Number(v); desenha(); setTimeout(()=>$("#cNome")?.scrollIntoView({behavior:"smooth",block:"center"}),50); }
+    if(c==="enviar"){
+      const nome = $("#cNome").value.trim(), tel = $("#cTel").value.trim();
+      if(!nome || soNum(tel).length<10){ aviso("Preencha seu nome e WhatsApp com DDD."); return; }
+      const serv = dados.s.find(s=>s[0]===st.serv);
+      const local = $("#cLocal") ? $("#cLocal").value : "salao";
+      const obs = $("#cObs").value.trim();
+      const [y,m,d] = st.dia.split("-");
+      const txt = `Oi, ${dados.n}! Quero agendar 💅\nServiço: ${serv[1]}\nDia: ${DIAS_LONGO[deIso(st.dia).getDay()]}, ${d}/${m}/${y}\nHorário: ${hm(st.hora)}${local==="domicilio"?"\nLocal: na minha casa":""}\nNome: ${nome}\nWhatsApp: ${tel}${obs?"\nRecado: "+obs:""}`;
+      location.href = zap(dados.w, txt);
+    }
+  });
+  desenha();
+}
+
+/* ============ folhas (janelas) ============ */
+function folha(html, depois){
+  fecharFolha();
+  const f = document.createElement("div"); f.className="fundo-modal"; f.id="modal";
+  f.innerHTML = `<div class="folha"><div class="puxador"></div>${html}</div>`;
+  f.addEventListener("click", e=>{ if(e.target===f) fecharFolha(); });
+  document.body.appendChild(f); if(depois) depois(f);
+}
+function fecharFolha(){ $("#modal")?.remove(); }
+
+function formAtend(a, pre){
+  const ed = !!a; a = a || {data: pre?.data || diaSel, inicio: pre?.inicio ?? 540, servicoId: D.servicos[0]?.id, local:"salao"};
+  const c = ed ? cliente(a.clienteId) : null;
+  folha(`<h3>${ed?"Editar atendimento":"Novo atendimento"}</h3>
+    <label class="campo"><span>Cliente</span><input id="fCli" list="lCli" value="${esc(c?c.nome:"")}" placeholder="Nome da cliente"><datalist id="lCli">${D.clientes.map(c=>`<option value="${esc(c.nome)}">`).join("")}</datalist></label>
+    <label class="campo"><span>WhatsApp (se for cliente nova)</span><input id="fTel" inputmode="tel" value="${esc(c?c.tel:"")}"></label>
+    <label class="campo"><span>Serviço</span><select id="fServ">${D.servicos.map(s=>`<option value="${s.id}" ${s.id===a.servicoId?"selected":""}>${esc(s.nome)} · ${reais(s.preco)} · ${s.duracao} min</option>`).join("")}</select></label>
+    <div class="duas"><label class="campo"><span>Dia</span><input type="date" id="fData" value="${a.data}"></label><label class="campo"><span>Hora</span><input type="time" id="fHora" value="${hm(a.inicio)}" step="300"></label></div>
+    <div class="duas"><label class="campo"><span>Preço</span><input id="fPreco" inputmode="decimal" value="${ed?String(a.preco).replace(".",","):""}" placeholder="do serviço"></label><label class="campo"><span>Duração (min)</span><input id="fDur" inputmode="numeric" value="${ed?a.duracao:""}" placeholder="do serviço"></label></div>
+    ${D.perfil.domicilio?`<label class="campo"><span>Onde</span><select id="fLocal"><option value="salao">No espaço</option><option value="domicilio" ${a.local==="domicilio"?"selected":""}>A domicílio</option></select></label>`:""}
+    <label class="campo"><span>Observação</span><input id="fObs" value="${esc(a.obs||"")}"></label>
+    <div id="fAviso"></div>
+    <div class="acoes"><button class="btn" id="fSalvar">Salvar</button><button class="btn contorno" onclick="fecharFolha()">Voltar</button></div>`, f=>{
+      const checa = ()=>{ const s=servico($("#fServ").value); const dur = num($("#fDur").value)||s.duracao; const ch = conflito($("#fData").value, paraMin($("#fHora").value), dur, a.id); $("#fAviso").innerHTML = ch?`<div class="etq alerta">Já tem atendimento neste horário</div>`:""; };
+      ["fServ","fData","fHora","fDur"].forEach(i=>$("#"+i).addEventListener("change",checa)); checa();
+      $("#fCli").addEventListener("change", ()=>{ const k=D.clientes.find(x=>x.nome===$("#fCli").value); if(k) $("#fTel").value=k.tel||""; });
+      $("#fSalvar").onclick = ()=>{
+        const nome = $("#fCli").value.trim(); if(!nome){ aviso("Coloque o nome da cliente."); return; }
+        const s = servico($("#fServ").value);
+        let k = D.clientes.find(x=>x.nome.toLowerCase()===nome.toLowerCase());
+        if(!k){ k = {id:uid(), nome, tel:$("#fTel").value.trim(), obs:""}; D.clientes.push(k); } else if(!k.tel && $("#fTel").value.trim()) k.tel=$("#fTel").value.trim();
+        const dados = {clienteId:k.id, servicoId:s.id, servicoNome:s.nome, data:$("#fData").value, inicio:paraMin($("#fHora").value), duracao: num($("#fDur").value)||s.duracao, preco: $("#fPreco").value.trim()? num($("#fPreco").value) : s.preco, local: $("#fLocal")?$("#fLocal").value:"salao", obs:$("#fObs").value.trim()};
+        if(ed) Object.assign(a, dados); else D.agendamentos.push(Object.assign({id:uid(), status:"marcado"}, dados));
+        salvar(); diaSel = dados.data; fecharFolha(); render(); aviso("Atendimento salvo.");
+      };
+    });
+}
+function verAtend(id){
+  const a = D.agendamentos.find(x=>x.id===id); const c = cliente(a.clienteId), s = servico(a.servicoId);
+  const pg = a.pagamento;
+  folha(`<h3>${esc(c?c.nome:"Cliente")}</h3>
+    <div class="card"><div class="forte">${esc(s?s.nome:a.servicoNome)}</div><div class="suave">${dataLonga(a.data)} · ${hm(a.inicio)} às ${hm(a.inicio+a.duracao)}</div><div class="suave">${reais(a.preco)}${a.local==="domicilio"?" · 🏠 a domicílio":""}</div>${a.obs?`<div class="peq" style="margin-top:6px">${esc(a.obs)}</div>`:""}
+    ${pg?`<div style="margin-top:8px"><span class="etq ok">Recebido · ${FORMAS[pg.forma]}${pg.forma!=="pacote"?" · "+reais(pg.valor-pg.taxa)+" líquido":""}</span></div>`:""}</div>
+    ${c&&c.tel?`<div class="acoes"><button class="btn zap" data-x="lembrete">Lembrete no WhatsApp</button></div>`:""}
+    ${a.status==="marcado"?`<div class="acoes"><button class="btn" data-x="concluir">Concluir e receber</button></div><div class="acoes"><button class="btn sec" data-x="editar">Editar</button><button class="btn perigo" data-x="cancelar">Cancelar</button></div>`:""}
+    ${a.status==="cancelado"?`<div class="acoes"><button class="btn sec" data-x="reabrir">Voltar a marcar</button></div>`:""}
+    ${a.status==="concluido"?`<div class="acoes"><button class="btn contorno" data-x="desfazer">Desfazer conclusão</button></div>`:""}`, f=>{
+    f.addEventListener("click", e=>{ const b=e.target.closest("[data-x]"); if(!b) return; const x=b.dataset.x;
+      if(x==="lembrete"){ const txt = `Oi, ${c.nome.split(" ")[0]}! Passando para lembrar do seu horário:\n💅 ${s?s.nome:a.servicoNome}\n📅 ${dataLonga(a.data)} às ${hm(a.inicio)}${D.perfil.endereco&&a.local!=="domicilio"?"\n📍 "+D.perfil.endereco:""}\n\nPode confirmar? Qualquer imprevisto, me avisa. 💖`; abrir(zap((c.ddi||D.perfil.ddi)+soNum(c.tel), txt)); }
+      if(x==="editar") formAtend(a);
+      if(x==="cancelar"){ if(confirm("Cancelar este atendimento? O horário volta a ficar livre.")){ a.status="cancelado"; salvar(); fecharFolha(); render(); } }
+      if(x==="reabrir"){ a.status="marcado"; salvar(); fecharFolha(); render(); }
+      if(x==="desfazer"){ if(a.pagamento&&a.pagamento.pacoteId){ const p=D.pacotes.find(p=>p.id===a.pagamento.pacoteId); if(p) p.usadas=Math.max(0,p.usadas-1);} a.status="marcado"; a.pagamento=null; salvar(); fecharFolha(); render(); }
+      if(x==="concluir") concluir(a);
+    });
+  });
+}
+function concluir(a){
+  const pac = D.pacotes.find(p=>p.clienteId===a.clienteId && p.servicoId===a.servicoId && p.usadas<p.sessoes);
+  folha(`<h3>Concluir e receber</h3>
+    ${pac?`<div class="card" style="border-color:var(--cor)"><label class="interruptor"><input type="checkbox" id="cPac" checked> Usar 1 sessão do pacote (${pac.usadas} de ${pac.sessoes} usadas)</label></div>`:""}
+    <div id="cPagto"><label class="campo"><span>Valor recebido</span><input id="cValor" inputmode="decimal" value="${String(a.preco).replace(".",",")}"></label>
+    <label class="campo"><span>Forma de pagamento</span><select id="cForma">${["pix","dinheiro","debito","credito"].map(f=>`<option value="${f}">${FORMAS[f]}${D.taxas[f]?" ("+String(D.taxas[f]).replace(".",",")+"%)":""}</option>`).join("")}</select></label>
+    <div class="card" id="cRes"></div></div>
+    <div class="acoes"><button class="btn" id="cOk">Concluir</button><button class="btn contorno" onclick="fecharFolha()">Voltar</button></div>`, ()=>{
+      const conta = ()=>{ const usaPac = $("#cPac")&&$("#cPac").checked; $("#cPagto").style.display = usaPac?"none":"block"; const v=num($("#cValor").value), t=v*(D.taxas[$("#cForma").value]||0)/100; $("#cRes").innerHTML = `Taxa: ${reais(t)} · <b>fica para você: ${reais(v-t)}</b>`; };
+      ["cValor","cForma","cPac"].forEach(i=>{ const el=$("#"+i); if(el){ el.addEventListener("input",conta); el.addEventListener("change",conta);} }); conta();
+      $("#cOk").onclick = ()=>{
+        if($("#cPac")&&$("#cPac").checked){ pac.usadas++; a.pagamento={forma:"pacote", valor:0, taxa:0, pacoteId:pac.id}; }
+        else { const v=num($("#cValor").value), f=$("#cForma").value; a.pagamento={forma:f, valor:v, taxa: Math.round(v*(D.taxas[f]||0))/100}; }
+        a.status="concluido"; salvar(); fecharFolha(); render(); aviso("Atendimento concluído. 💅");
+      };
+    });
+}
+function verCliente(id){
+  const c = cliente(id);
+  const hist = D.agendamentos.filter(a=>a.clienteId===id).sort((a,b)=>(b.data+b.inicio).localeCompare(a.data+a.inicio));
+  const gasto = hist.filter(a=>a.status==="concluido").reduce((s,a)=>s+(a.pagamento?a.pagamento.valor:a.preco),0);
+  const pacs = D.pacotes.filter(p=>p.clienteId===id && p.usadas<p.sessoes);
+  folha(`<h3>${esc(c.nome)}</h3>
+    <label class="campo"><span>Nome</span><input id="kNome" value="${esc(c.nome)}"></label>
+    <label class="campo"><span>WhatsApp</span><input id="kTel" inputmode="tel" value="${esc(c.tel||"")}"></label>
+    <label class="campo"><span>Observações (alergia, cor preferida, formato)</span><textarea id="kObs" rows="2">${esc(c.obs||"")}</textarea></label>
+    <div class="acoes"><button class="btn" id="kSalvar">Salvar</button>${c.tel?`<button class="btn zap" id="kZap">WhatsApp</button>`:""}</div>
+    <div class="grade2" style="margin-top:12px"><div class="card"><div class="suave peq">Atendimentos</div><div class="num">${hist.filter(a=>a.status==="concluido").length}</div></div><div class="card"><div class="suave peq">Já gastou</div><div class="num">${reais(gasto)}</div></div></div>
+    ${pacs.map(p=>`<div class="card"><span class="etq">Pacote</span> ${esc(servico(p.servicoId)?.nome||"")} · ${p.usadas} de ${p.sessoes} sessões</div>`).join("")}
+    <h2>Histórico</h2><div class="card">${hist.length?hist.map(a=>`<div class="lista-item" style="cursor:default"><div><div>${esc(servico(a.servicoId)?.nome||a.servicoNome)}</div><div class="suave peq">${dataCurta(a.data)} · ${hm(a.inicio)}</div></div><span class="etq ${a.status==="concluido"?"ok":a.status==="cancelado"?"cinza":""}">${a.status==="concluido"?"feito":a.status==="cancelado"?"cancelado":"marcado"}</span></div>`).join(""):`<div class="suave">Nenhum atendimento ainda.</div>`}</div>`, ()=>{
+      $("#kSalvar").onclick = ()=>{ c.nome=$("#kNome").value.trim()||c.nome; c.tel=$("#kTel").value.trim(); c.obs=$("#kObs").value.trim(); salvar(); fecharFolha(); render(); aviso("Cliente salva."); };
+      if($("#kZap")) $("#kZap").onclick = ()=> abrir(zap(D.perfil.ddi+soNum(c.tel), `Oi, ${c.nome.split(" ")[0]}! `));
+    });
+}
+function formCliente(){
+  folha(`<h3>Nova cliente</h3><label class="campo"><span>Nome</span><input id="nNome"></label><label class="campo"><span>WhatsApp</span><input id="nTel" inputmode="tel"></label><label class="campo"><span>Observações</span><input id="nObs"></label>
+    <div class="acoes"><button class="btn" id="nOk">Salvar</button><button class="btn contorno" onclick="fecharFolha()">Voltar</button></div>`, ()=>{
+    $("#nOk").onclick = ()=>{ const n=$("#nNome").value.trim(); if(!n){ aviso("Coloque o nome."); return; } D.clientes.push({id:uid(), nome:n, tel:$("#nTel").value.trim(), obs:$("#nObs").value.trim()}); salvar(); fecharFolha(); render(); };
+  });
+}
+function formServ(id){
+  const s = id ? servico(id) : null;
+  folha(`<h3>${s?"Editar serviço":"Novo serviço"}</h3><label class="campo"><span>Nome</span><input id="sNome" value="${esc(s?s.nome:"")}"></label>
+    <div class="duas"><label class="campo"><span>Preço</span><input id="sPreco" inputmode="decimal" value="${s?String(s.preco).replace(".",","):""}"></label><label class="campo"><span>Duração (min)</span><input id="sDur" inputmode="numeric" value="${s?s.duracao:60}"></label></div>
+    ${FOTOS.length ? `<label class="campo"><span>Foto que a cliente vê</span><select id="sFoto"><option value="">Sem foto</option>${FOTOS.map(f=>`<option value="${esc(f)}" ${s&&s.foto===f?"selected":""}>${esc(f.replace(/\.[a-z]+$/i,"").replace(/[-_]/g," "))}</option>`).join("")}</select></label><img id="sFotoVer" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;${s&&s.foto?"":"display:none"}" src="${s&&s.foto?esc(urlFoto(s.foto)):""}">` : `<div class="suave peq">As fotos dos serviços ainda vão ser colocadas no app.</div>`}
+    <div class="acoes"><button class="btn" id="sOk">Salvar</button>${s?`<button class="btn perigo" id="sDel">Tirar da lista</button>`:""}</div>`, ()=>{
+    $("#sOk").onclick = ()=>{ const n=$("#sNome").value.trim(); if(!n) return aviso("Coloque o nome."); const d={nome:n, preco:num($("#sPreco").value), duracao:Math.max(5,Math.round(num($("#sDur").value)))}; if($("#sFoto")) d.foto=$("#sFoto").value; if(s) Object.assign(s,d); else D.servicos.push(Object.assign({id:uid()},d)); salvar(); fecharFolha(); render(); };
+    if($("#sFoto")) $("#sFoto").onchange = ()=>{ const v=$("#sFoto").value, im=$("#sFotoVer"); im.style.display = v?"block":"none"; if(v) im.src = urlFoto(v); };
+    if($("#sDel")) $("#sDel").onclick = ()=>{ if(D.servicos.length<2) return aviso("Deixe pelo menos um serviço."); if(confirm("Tirar este serviço da lista? Os atendimentos antigos continuam guardados.")){ D.servicos = D.servicos.filter(x=>x.id!==id); salvar(); fecharFolha(); render(); } };
+  });
+}
+function formPacote(){
+  folha(`<h3>Vender pacote</h3>
+    <label class="campo"><span>Cliente</span><input id="pCli" list="lCli2" placeholder="Nome da cliente"><datalist id="lCli2">${D.clientes.map(c=>`<option value="${esc(c.nome)}">`).join("")}</datalist></label>
+    <label class="campo"><span>Serviço</span><select id="pServ">${D.servicos.map(s=>`<option value="${s.id}">${esc(s.nome)} · ${reais(s.preco)}</option>`).join("")}</select></label>
+    <div class="duas"><label class="campo"><span>Sessões</span><input id="pSes" inputmode="numeric" value="4"></label><label class="campo"><span>Desconto (%)</span><input id="pDesc" inputmode="decimal" value="10"></label></div>
+    <label class="campo"><span>Forma de pagamento</span><select id="pForma">${["pix","dinheiro","debito","credito"].map(f=>`<option value="${f}">${FORMAS[f]}</option>`).join("")}</select></label>
+    <div class="card" id="pRes"></div>
+    <div class="acoes"><button class="btn" id="pOk">Vender</button><button class="btn contorno" onclick="fecharFolha()">Voltar</button></div>`, ()=>{
+      const conta = ()=>{ const s=servico($("#pServ").value), n=Math.max(1,Math.round(num($("#pSes").value))), d=num($("#pDesc").value); const cheio=s.preco*n, val=cheio*(1-d/100); $("#pRes").innerHTML=`Sem pacote: ${reais(cheio)}<br><b>Valor do pacote: ${reais(val)}</b> (${reais(val/n)} por sessão)`; return val; };
+      ["pServ","pSes","pDesc"].forEach(i=>$("#"+i).addEventListener("input",conta)); conta();
+      $("#pOk").onclick = ()=>{
+        const nome=$("#pCli").value.trim(); if(!nome) return aviso("Coloque o nome da cliente.");
+        let k = D.clientes.find(x=>x.nome.toLowerCase()===nome.toLowerCase()); if(!k){ k={id:uid(),nome,tel:"",obs:""}; D.clientes.push(k); }
+        const val = Math.round(conta()*100)/100, f=$("#pForma").value, n=Math.max(1,Math.round(num($("#pSes").value)));
+        const pid = uid(); D.pacotes.push({id:pid, clienteId:k.id, servicoId:$("#pServ").value, sessoes:n, usadas:0, preco:val, criado:hojeIso()});
+        D.vendas.push({id:uid(), pacoteId:pid, data:hojeIso(), valor:val, forma:f, taxa:Math.round(val*(D.taxas[f]||0))/100});
+        salvar(); fecharFolha(); render(); aviso("Pacote vendido. 🎁");
+      };
+    });
+}
+function formMat(id){
+  const m = id ? D.materiais.find(x=>x.id===id) : null;
+  folha(`<h3>${m?"Editar material":"Novo material"}</h3><label class="campo"><span>Nome</span><input id="mNome" value="${esc(m?m.nome:"")}" placeholder="Ex.: Gel construtor"></label>
+    <div class="duas"><label class="campo"><span>Quantidade agora</span><input id="mQtd" inputmode="numeric" value="${m?m.qtd:1}"></label><label class="campo"><span>Avisar com</span><input id="mMin" inputmode="numeric" value="${m?m.min:1}"></label></div>
+    <div class="acoes"><button class="btn" id="mOk">Salvar</button>${m?`<button class="btn perigo" id="mDel">Tirar da lista</button>`:""}</div>`, ()=>{
+    $("#mOk").onclick = ()=>{ const n=$("#mNome").value.trim(); if(!n) return aviso("Coloque o nome."); const d={nome:n, qtd:Math.max(0,Math.round(num($("#mQtd").value))), min:Math.max(0,Math.round(num($("#mMin").value)))}; if(m) Object.assign(m,d); else D.materiais.push(Object.assign({id:uid()},d)); salvar(); fecharFolha(); render(); };
+    if($("#mDel")) $("#mDel").onclick = ()=>{ if(confirm("Tirar este material da lista?")){ D.materiais=D.materiais.filter(x=>x.id!==id); salvar(); fecharFolha(); render(); } };
+  });
+}
+
+/* ============ pedido colado do WhatsApp ============ */
+function lerPedidoTexto(txt){
+  const campo = r => { const m = txt.match(new RegExp("^\\s*\\*?" + r + "\\*?\\s*:\\s*(.+)$", "im")); return m ? m[1].trim() : ""; };
+  const sNome = campo("Servi[cç]o"), dia = campo("Dia"), hora = campo("Hor[aá]rio"), nome = campo("Nome"), tel = campo("WhatsApp"), obs = campo("Recado"), local = campo("Local");
+  const md = dia.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/), mh = hora.match(/(\d{1,2}):(\d{2})/);
+  if(!sNome || !md || !mh || !nome) return null;
+  const data = md[3] + "-" + md[2].padStart(2,"0") + "-" + md[1].padStart(2,"0");
+  const s = D.servicos.find(x=>x.nome.trim().toLowerCase()===sNome.toLowerCase());
+  let h = 0; const base = sNome+data+hora+nome+tel; for(let i=0;i<base.length;i++) h = (h*31 + base.charCodeAt(i))|0;
+  return {i:"w"+Math.abs(h).toString(36), n:nome, t:soNum(tel), s:s?s.id:null, sn:sNome, du:s?s.duracao:60, p:s?s.preco:0, d:data, h:Number(mh[1])*60+Number(mh[2]), l:/casa|domic/i.test(local)?"domicilio":"salao", o:obs};
+}
+function colarPedido(){
+  const usar = txt => { const p = lerPedidoTexto(txt||""); if(!p){ return false; } fecharFolha(); receberPedido(p); render(); return true; };
+  const manual = ()=> folha(`<h3>Colar pedido</h3><div class="suave peq">Segure dentro do campo e toque em <b>Colar</b>.</div><textarea id="tPed" rows="8" style="margin-top:8px" placeholder="Oi! Quero agendar...&#10;Serviço: ...&#10;Dia: ...&#10;Horário: ..."></textarea>
+    <div class="acoes"><button class="btn" id="tOk">Pôr nos pedidos</button><button class="btn contorno" onclick="fecharFolha()">Voltar</button></div>`, ()=>{
+      $("#tOk").onclick = ()=>{ if(!usar($("#tPed").value)) aviso("Não achei o serviço, o dia e o horário nesta mensagem. Copie a mensagem inteira da cliente."); };
+    });
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(t=>{ if(!usar(t)) manual(); }).catch(manual);
+  } else manual();
+}
+
+/* ============ pedidos que chegam pelo link ============ */
+function receberPedido(p){
+  if(D.pedidos.some(x=>x.id===p.i) || D.agendamentos.some(x=>x.pedidoId===p.i)){ aviso("Este pedido já está no app."); return; }
+  let s = servico(p.s);
+  D.pedidos.push({id:p.i, nome:p.n, tel:p.t, servicoId: s?s.id:null, servicoNome:p.sn, duracao:p.du, preco:p.p, data:p.d, inicio:p.h, local:p.l||"salao", obs:p.o||"", recebido:Date.now()});
+  salvar(); aba="pedidos"; aviso("Pedido de " + p.n + " chegou. Confira e confirme.");
+}
+function confirmaPedido(id){
+  const p = D.pedidos.find(x=>x.id===id); const s = servico(p.servicoId);
+  const dur = s?s.duracao:(p.duracao||60);
+  if(conflito(p.data, p.inicio, dur, p.id) && !confirm("Já tem atendimento neste horário. Confirmar mesmo assim?")) return;
+  let k = D.clientes.find(c=>soNum(c.tel).endsWith(soNum(p.tel).slice(-9)) && soNum(p.tel).length>=8) || D.clientes.find(c=>c.nome.toLowerCase()===p.nome.toLowerCase());
+  if(!k){ k={id:uid(), nome:p.nome, tel:p.tel, obs:""}; D.clientes.push(k); } else if(!k.tel) k.tel=p.tel;
+  D.agendamentos.push({id:uid(), pedidoId:p.id, clienteId:k.id, servicoId:p.servicoId, servicoNome:p.servicoNome, data:p.data, inicio:p.inicio, duracao:dur, preco:s?s.preco:(p.preco||0), local:p.local, obs:p.obs, status:"marcado"});
+  D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
+  const tel = soNum(p.tel); const comDdi = tel.length<=11 ? D.perfil.ddi+tel : tel;
+  folha(`<h3>Confirmado! ✅</h3><div class="suave">${esc(p.nome)} entrou na agenda: ${dataLonga(p.data)} às ${hm(p.inicio)}.</div><div class="acoes"><button class="btn zap" id="avisa">Avisar ${esc(p.nome.split(" ")[0])} no WhatsApp</button></div><div class="acoes"><button class="btn contorno" onclick="fecharFolha()">Agora não</button></div>`, ()=>{
+    $("#avisa").onclick = ()=>{ abrir(zap(comDdi, `Oi, ${p.nome.split(" ")[0]}! Seu horário está confirmado ✅\n💅 ${p.servicoNome}\n📅 ${dataLonga(p.data)} às ${hm(p.inicio)}${D.perfil.endereco&&p.local!=="domicilio"?"\n📍 "+D.perfil.endereco:""}\n\nTe espero! 💖`)); fecharFolha(); };
+  });
+}
+function recusaPedido(id){
+  const p = D.pedidos.find(x=>x.id===id);
+  if(!confirm("Recusar o pedido de " + p.nome + "?")) return;
+  D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
+  const tel = soNum(p.tel); const comDdi = tel.length<=11 ? D.perfil.ddi+tel : tel;
+  if(confirm("Quer mandar uma mensagem para ela com o seu link, para escolher outro horário?")) abrir(zap(comDdi, `Oi, ${p.nome.split(" ")[0]}! Esse horário acabou de ser preenchido 😕 Escolhe outro por aqui:\n${linkAtual()}`));
+}
+
+/* ============ story ============ */
+async function gerarStory(){
+  const dias = Number($("#stDias").value), cor = $("#stCor").value, estilo = $("#stEstilo").value;
+  const arq = $("#stFoto").files[0];
+  const cv = document.createElement("canvas"); cv.width=1080; cv.height=1920; const g = cv.getContext("2d");
+  const claro = estilo==="claro";
+  if(estilo==="degrade"){ const gr=g.createLinearGradient(0,0,1080,1920); gr.addColorStop(0,cor); gr.addColorStop(1,clarear(cor,.45)); g.fillStyle=gr; } else g.fillStyle = claro ? "#fbf3f1" : cor;
+  g.fillRect(0,0,1080,1920);
+  const tx = claro ? "#2d2226" : "#ffffff", tx2 = claro ? cor : "rgba(255,255,255,.85)";
+  let y = 170;
+  if(arq){ const img = await carregaImg(arq); g.save(); g.beginPath(); g.arc(540,250,130,0,Math.PI*2); g.clip(); const r=Math.max(260/img.width,260/img.height); g.drawImage(img, 540-img.width*r/2, 250-img.height*r/2, img.width*r, img.height*r); g.restore(); g.lineWidth=10; g.strokeStyle=claro?cor:"#fff"; g.beginPath(); g.arc(540,250,130,0,Math.PI*2); g.stroke(); y = 470; }
+  g.textAlign="center"; g.fillStyle=tx2; g.font="600 44px sans-serif"; g.fillText((D.perfil.nome||"Agenda").toUpperCase(), 540, y);
+  g.fillStyle=tx; g.font="800 104px sans-serif"; g.fillText("Horários livres", 540, y+120);
+  y += 220;
+  const menorDur = Math.min(...D.servicos.map(s=>s.duracao));
+  let mostrou = 0;
+  for(let i=0; i<21 && mostrou<dias; i++){
+    const d = somaDias(hojeIso(), i); const hs = inicios(livresDoDia(d), menorDur, 60); if(!hs.length) continue; mostrou++;
+    g.fillStyle = claro ? "#fff" : "rgba(255,255,255,.16)"; roundRect(g, 90, y, 900, 170, 36); g.fill();
+    g.textAlign="left"; g.fillStyle=tx; g.font="700 50px sans-serif"; g.fillText(dataCurta(d), 140, y+72);
+    g.font="400 42px sans-serif"; g.fillStyle=tx2; const lista = hs.slice(0,6).map(hm).join("  ·  ") + (hs.length>6?"  ...":""); g.fillText(lista, 140, y+135, 820);
+    y += 200;
+  }
+  if(!mostrou){ g.textAlign="center"; g.fillStyle=tx; g.font="500 56px sans-serif"; g.fillText("Agenda cheia por enquanto 💅", 540, y+80); }
+  g.textAlign="center"; g.fillStyle=tx; g.font="700 50px sans-serif"; g.fillText("Chama no direct ou no WhatsApp 💬", 540, 1780);
+  cv.toBlob(blob=>{
+    const url = URL.createObjectURL(blob);
+    $("#stSaida").innerHTML = `<div class="card"><img src="${url}" style="width:100%;border-radius:12px"><div class="acoes"><button class="btn" id="stComp">Salvar ou compartilhar</button></div></div>`;
+    $("#stComp").onclick = async ()=>{
+      const file = new File([blob], "horarios-livres.png", {type:"image/png"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:"Horários livres"}); return; }catch(e){ if(e.name==="AbortError") return; } }
+      const a = document.createElement("a"); a.href=url; a.download="horarios-livres.png"; document.body.appendChild(a); a.click(); a.remove();
+    };
+  }, "image/png");
+}
+function carregaImg(f){ return new Promise((ok,erro)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=erro; i.src=URL.createObjectURL(f); }); }
+function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function clarear(hex,t){ const n=parseInt(hex.slice(1),16); let r=n>>16,gg=(n>>8)&255,b=n&255; r=Math.round(r+(255-r)*t); gg=Math.round(gg+(255-gg)*t); b=Math.round(b+(255-b)*t); return "rgb("+r+","+gg+","+b+")"; }
+
+/* ============ cliques e campos ============ */
+function ligarManicure(){
+  document.addEventListener("click", async e=>{
+    const ab = e.target.closest("[data-aba]"); if(ab && !$("#modal")){ aba=ab.dataset.aba; subMais=null; render(); window.scrollTo(0,0); return; }
+    const el = e.target.closest("[data-a]"); if(!el) return;
+    if(el.tagName==="A") e.preventDefault();
+    const a = el.dataset.a, v = el.dataset.v;
+    if(a==="dia"){ diaSel=v; render(); }
+    if(a==="irDia"){ diaSel=v; modoAgenda="dia"; render(); }
+    if(a==="hoje"){ diaSel=hojeIso(); mesVer=diaSel.slice(0,7); render(); }
+    if(a==="modo"){ modoAgenda=v; mesVer=diaSel.slice(0,7); render(); }
+    if(a==="mesNav"){ const [y,m]=mesVer.split("-").map(Number); mesVer=iso(new Date(y,m-1+Number(v),1)).slice(0,7); render(); }
+    if(a==="finNav"){ const [y,m]=mesFin.split("-").map(Number); mesFin=iso(new Date(y,m-1+Number(v),1)).slice(0,7); render(); }
+    if(a==="novoAtend"){ const l = livresDoDia(diaSel); formAtend(null, {data:diaSel, inicio: l.length? Math.ceil(l[0][0]/D.horarios.passo)*D.horarios.passo : 540}); }
+    if(a==="verAtend") verAtend(v);
+    if(a==="confirmaPedido") confirmaPedido(v);
+    if(a==="colarPedido") colarPedido();
+    if(a==="recusaPedido") recusaPedido(v);
+    if(a==="novaCliente") formCliente();
+    if(a==="verCliente") verCliente(v);
+    if(a==="sub"){ aba="mais"; subMais=v; render(); window.scrollTo(0,0); }
+    if(a==="voltar"){ subMais=null; render(); }
+    if(a==="editServ") formServ(v);
+    if(a==="novoPacote") formPacote();
+    if(a==="editMat") formMat(v);
+    if(a==="matQtd"){ const m=D.materiais.find(x=>x.id===v); m.qtd=Math.max(0,m.qtd+Number(el.dataset.d)); salvar(); render(); }
+    if(a==="addBloqueio"){ const d=$("#novoBloqueio").value; if(d && !D.horarios.bloqueios.includes(d)){ D.horarios.bloqueios.push(d); salvar(); render(); aviso("Dia fechado."); } }
+    if(a==="tiraBloqueio"){ D.horarios.bloqueios=D.horarios.bloqueios.filter(b=>b!==v); salvar(); render(); }
+    if(a==="linkZap") abrir("https://wa.me/?text=" + encodeURIComponent((D.perfil.msgLink || MSG_LINK) + "\n" + linkAtual()));
+    if(a==="linkCopiar"){ const l = linkAtual(); try{ await navigator.clipboard.writeText(l); aviso("Link copiado."); }catch(_){ prompt("Copie o link:", l); } }
+    if(a==="linkVer") abrir(linkAgendamento());
+    if(a==="stGerar") gerarStory();
+    if(a==="bkSalvar"){ const blob=new Blob([JSON.stringify(D,null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download="agenda-nail-"+hojeIso()+".json"; document.body.appendChild(l); l.click(); l.remove(); aviso("Cópia baixada."); }
+  });
+  document.addEventListener("change", e=>{
+    const t = e.target;
+    if(t.dataset.cfg){ const h=D.horarios; if(t.dataset.cfg==="passo") h.passo=Number(t.value); else { const d=h.semana[t.dataset.d]; if(t.dataset.cfg==="on") d.on=t.checked; else d[t.dataset.cfg]= t.value? paraMin(t.value) : 0; } salvar(); render(); }
+    if(t.dataset.pf){ const k=t.dataset.pf; if(k==="nomeLink"){ D.linkCache=null; } D.perfil[k] =t.type==="checkbox" ? t.checked : t.value.trim(); salvar(); if(k==="cor") aplicarCor(t.value); aviso(subMais==="link" ? "Salvo. O link já saiu com a mudança." : "Salvo."); if(subMais==="link") prepararLink(); }
+    if(t.dataset.tx){ D.taxas[t.dataset.tx]=num(t.value); salvar(); aviso("Taxa salva."); }
+    if(t.id==="bkArq" && t.files[0]){ const r=new FileReader(); r.onload=()=>{ try{ const n=JSON.parse(r.result); if(!n.servicos||!n.agendamentos) throw 0; if(confirm("Substituir os dados do app por esta cópia?")){ D=n; salvar(); subMais=null; aba="agenda"; render(); aviso("Cópia restaurada."); } }catch(_){ aviso("Este arquivo não é uma cópia do app."); } }; r.readAsText(t.files[0]); }
+  });
+  document.addEventListener("input", e=>{ if(e.target.id==="busca"){ busca=e.target.value; const pos=e.target.selectionStart; render(); const b=$("#busca"); b.focus(); b.setSelectionRange(pos,pos); } });
+}
+
+/* ============ início ============ */
+(function iniciar(){
+  const h = location.hash;
+  if(h.startsWith("#agendar=")){ try{ telaCliente(decod(h.slice(9))); }catch(e){ $("#app").innerHTML = `<div class="vazio">Este link de agendamento está incompleto. Peça um novo para a sua manicure.</div>`; } return; }
+  carregar();
+  if(h.startsWith("#pedido=")){ try{ receberPedido(decod(h.slice(8))); }catch(e){ aviso("Não consegui ler este pedido."); } history.replaceState(null,"",baseUrl()); }
+  ligarManicure(); render();
+})();
+</script>
+</body>
+</html>
