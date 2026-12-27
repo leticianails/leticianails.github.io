@@ -597,11 +597,28 @@ function verAtend(id){
     f.addEventListener("click", e=>{ const b=e.target.closest("[data-x]"); if(!b) return; const x=b.dataset.x;
       if(x==="lembrete"){ const txt = `Oi, ${c.nome.split(" ")[0]}! Passando para lembrar do seu horário:\n💅 ${s?s.nome:a.servicoNome}\n📅 ${dataLonga(a.data)} às ${hm(a.inicio)}${D.perfil.endereco&&a.local!=="domicilio"?"\n📍 "+D.perfil.endereco:""}\n\nPode confirmar? Qualquer imprevisto, me avisa. 💖`; abrir(zap((c.ddi||D.perfil.ddi)+soNum(c.tel), txt)); }
       if(x==="editar") formAtend(a);
-      if(x==="cancelar"){ if(confirm("Cancelar este atendimento? O horário volta a ficar livre.")){ a.status="cancelado"; salvar(); fecharFolha(); render(); } }
+      if(x==="cancelar"){ if(confirm("Cancelar este atendimento? O horário volta a ficar livre.")){ a.status="cancelado"; salvar(); render(); avisarCancelamento(a, c, s); } }
       if(x==="reabrir"){ a.status="marcado"; salvar(); fecharFolha(); render(); }
       if(x==="desfazer"){ if(a.pagamento&&a.pagamento.pacoteId){ const p=D.pacotes.find(p=>p.id===a.pagamento.pacoteId); if(p) p.usadas=Math.max(0,p.usadas-1);} a.status="marcado"; a.pagamento=null; salvar(); fecharFolha(); render(); }
       if(x==="concluir") concluir(a);
     });
+  });
+}
+function avisarCancelamento(a, c, s){
+  const nomeServ = s ? s.nome : (a.servicoNome || "seu atendimento");
+  if(!c || !c.tel){ folha(`<h3>Cancelado</h3><div class="suave">Esta cliente não tem WhatsApp cadastrado. Avise ela por outro meio.</div><div class="acoes"><button class="btn contorno" onclick="fecharFolha()">Fechar</button></div>`); return; }
+  folha(`<h3>Cancelado</h3><div class="suave">Avise ${esc(c.nome.split(" ")[0])} para ela não vir à toa. A mensagem já vai com o link para escolher outro horário.</div>
+    <div class="acoes"><button class="btn zap" id="avCanc">Avisar no WhatsApp</button></div><div class="acoes"><button class="btn contorno" onclick="fecharFolha()">Agora não</button></div>`, ()=>{
+    $("#avCanc").onclick = async ()=>{
+      const jan = window.open("", "_blank");
+      $("#avCanc").disabled = true; $("#avCanc").textContent = "Preparando...";
+      const link = await linkCurtoPronto();
+      const tel = soNum(c.tel), comDdi = tel.length <= 11 ? (c.ddi || D.perfil.ddi) + tel : tel;
+      const txt = `Oi, ${c.nome.split(" ")[0]}! Precisei cancelar o seu horário de ${nomeServ} de ${dataLonga(a.data)} às ${hm(a.inicio)}. Me desculpe pelo transtorno 🙏${link ? "\n\nEscolha outro horário por aqui:\n" + link : "\n\nMe chama aqui para remarcarmos."}`;
+      const url = zap(comDdi, txt);
+      if(jan) jan.location.href = url; else location.href = url;
+      fecharFolha();
+    };
   });
 }
 function concluir(a){
