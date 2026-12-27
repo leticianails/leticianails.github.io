@@ -714,7 +714,10 @@ function colarPedido(){
 }
 
 /* ============ pedidos que chegam pelo link ============ */
+function marcaRespondido(id){ if(!D.respondidos) D.respondidos = []; if(!D.respondidos.includes(id)) D.respondidos.push(id); if(D.respondidos.length > 500) D.respondidos = D.respondidos.slice(-500); }
 function receberPedido(p){
+  if(!D.respondidos) D.respondidos = [];
+  if(D.respondidos.includes(p.i)){ aviso("Este pedido já foi respondido."); return; }
   if(D.pedidos.some(x=>x.id===p.i) || D.agendamentos.some(x=>x.pedidoId===p.i)){ aviso("Este pedido já está no app."); return; }
   let s = servico(p.s);
   D.pedidos.push({id:p.i, nome:p.n, tel:p.t, servicoId: s?s.id:null, servicoNome:p.sn, duracao:p.du, preco:p.p, data:p.d, inicio:p.h, local:p.l||"salao", obs:p.o||"", recebido:Date.now()});
@@ -727,7 +730,7 @@ function confirmaPedido(id){
   let k = D.clientes.find(c=>soNum(c.tel).endsWith(soNum(p.tel).slice(-9)) && soNum(p.tel).length>=8) || D.clientes.find(c=>c.nome.toLowerCase()===p.nome.toLowerCase());
   if(!k){ k={id:uid(), nome:p.nome, tel:p.tel, obs:""}; D.clientes.push(k); } else if(!k.tel) k.tel=p.tel;
   D.agendamentos.push({id:uid(), pedidoId:p.id, clienteId:k.id, servicoId:p.servicoId, servicoNome:p.servicoNome, data:p.data, inicio:p.inicio, duracao:dur, preco:s?s.preco:(p.preco||0), local:p.local, obs:p.obs, status:"marcado"});
-  D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
+  marcaRespondido(id); D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
   const tel = soNum(p.tel); const comDdi = tel.length<=11 ? D.perfil.ddi+tel : tel;
   folha(`<h3>Confirmado! ✅</h3><div class="suave">${esc(p.nome)} entrou na agenda: ${dataLonga(p.data)} às ${hm(p.inicio)}.</div><div class="acoes"><button class="btn zap" id="avisa">Avisar ${esc(p.nome.split(" ")[0])} no WhatsApp</button></div><div class="acoes"><button class="btn contorno" onclick="fecharFolha()">Agora não</button></div>`, ()=>{
     $("#avisa").onclick = ()=>{ abrir(zap(comDdi, `Oi, ${p.nome.split(" ")[0]}! Seu horário está confirmado ✅\n💅 ${p.servicoNome}\n📅 ${dataLonga(p.data)} às ${hm(p.inicio)}${D.perfil.endereco&&p.local!=="domicilio"?"\n📍 "+D.perfil.endereco:""}\n\nTe espero! 💖`)); fecharFolha(); };
@@ -736,7 +739,7 @@ function confirmaPedido(id){
 function recusaPedido(id){
   const p = D.pedidos.find(x=>x.id===id);
   if(!confirm("Recusar o pedido de " + p.nome + "?")) return;
-  D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
+  marcaRespondido(id); D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
   const tel = soNum(p.tel); const comDdi = tel.length<=11 ? D.perfil.ddi+tel : tel;
   if(confirm("Quer mandar uma mensagem para ela com o seu link, para escolher outro horário?")){
     const jan = window.open("", "_blank");
