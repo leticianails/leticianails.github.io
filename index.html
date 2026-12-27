@@ -160,6 +160,7 @@ function carregar(){ try{ D = JSON.parse(localStorage.getItem(CHAVE)); }catch(e)
   let mudou = false;
   D.servicos.forEach(s=>{ if(s.foto===undefined){ s.foto = FOTO_SUGERIDA[s.nome.trim().toLowerCase()] || ""; mudou = true; } });
   if(D.perfil.fotoPerfil===undefined){ D.perfil.fotoPerfil = true; mudou = true; }
+  if(!D.perfil.instagram){ D.perfil.instagram = INSTAGRAM_PADRAO; mudou = true; }
   if(mudou) salvar(); }
 function salvar(){ localStorage.setItem(CHAVE, JSON.stringify(D)); }
 const servico = id => D.servicos.find(s=>s.id===id);
@@ -406,6 +407,7 @@ function montaVagas(){
 /* fotos fixas dos serviços: arquivos na pasta fotos/ do site, ao lado do index.html */
 const FOTOS = Array.from({length:20}, (_,i)=>"unha-" + String(i+1).padStart(2,"0") + ".jpg");
 const FOTO_PERFIL = "leticia.jpg";
+const INSTAGRAM_PADRAO = "@leticiailiveira9501";
 /* sugestão inicial de foto por serviço; a manicure troca em Serviços */
 const FOTO_SUGERIDA = {"mão":"unha-13.jpg","pé":"unha-07.jpg","mão e pé":"unha-04.jpg","esmaltação em gel":"unha-06.jpg","alongamento em gel":"unha-17.jpg","manutenção do alongamento":"unha-11.jpg","unha de porcelana":"unha-12.jpg","spa dos pés":"unha-18.jpg"};
 const urlFoto = f => new URL("fotos/" + encodeURIComponent(f), location.href.split("#")[0]).href;
