@@ -144,7 +144,7 @@ function baseUrl(){ return location.href.split("#")[0]; }
 
 /* ============ dados ============ */
 function padrao(){
-  const sv = (nome,preco,duracao)=>({id:uid(),nome,preco,duracao});
+  const sv = (nome,preco,duracao)=>({id:uid(),nome,preco,duracao,retorno:30});
   const semana = {};
   for(let i=0;i<7;i++) semana[i] = {on: i>=2 && i<=6, ini:540, fim:1080, pIni:720, pFim:780};
   return {
@@ -159,6 +159,7 @@ let D;
 function carregar(){ try{ D = JSON.parse(localStorage.getItem(CHAVE)); }catch(e){ D = null; } if(!D){ D = padrao(); salvar(); } const p = padrao(); for(const k in p) if(D[k]===undefined) D[k]=p[k];
   let mudou = false;
   D.servicos.forEach(s=>{ if(s.foto===undefined){ s.foto = FOTO_SUGERIDA[s.nome.trim().toLowerCase()] || ""; mudou = true; } });
+  D.servicos.forEach(s=>{ if(s.retorno===undefined){ s.retorno = 30; mudou = true; } });
   if(D.perfil.fotoPerfil===undefined){ D.perfil.fotoPerfil = true; mudou = true; }
   if(D.perfil.igFixado !== 1){ D.perfil.instagram = INSTAGRAM_PADRAO; D.perfil.igFixado = 1; D.linkCache = null; mudou = true; }
   if(mudou) salvar(); }
@@ -237,6 +238,10 @@ function telaAgenda(){
   const livres = livresDoDia(diaSel);
   const itens = doDia.map(a=>({t:a.inicio, html:cardAtend(a)})).concat(livres.map(([a,b])=>({t:a, html:`<div class="card livre">Livre das ${hm(a)} às ${hm(b)}</div>`}))).sort((x,y)=>x.t-y.t);
   if(!itens.length) h += `<div class="vazio">${!janelaDoDia(diaSel).length ? "Você não atende neste dia.<br><span class='peq'>Mude em Mais › Meus horários.</span>" : diaSel===hojeIso() ? "Nenhum horário livre no resto de hoje." : "Dia cheio."}</div>`;
+  if(diaSel===hojeIso()){
+    const lem = lembretesManutencao();
+    if(lem.length) h += `<h2>Chamar para manutenção (${lem.length})</h2>` + lem.map(({c,m})=>`<div class="card"><div class="forte">${esc(c.nome)}</div><div class="suave peq">${esc(m.nomeServ)} · último em ${dataCurta(m.ult.data)} · ${textoFalta(m)}</div><div class="acoes"><button class="btn zap" data-a="manZap" data-v="${c.id}">Chamar no WhatsApp</button><button class="btn contorno" data-a="manOk" data-v="${c.id}">Já falei</button></div></div>`).join("") + `<h2>Horários de hoje</h2>`;
+  }
   h += itens.map(i=>i.html).join("");
   return h;
 }
@@ -638,11 +643,44 @@ function concluir(a){
       };
     });
 }
+/* manutenção: a partir do último atendimento feito da cliente */
+function diasEntre(a, b){ return Math.round((deIso(b) - deIso(a)) / 86400000); }
+function manutencao(clienteId){
+  const feitos = D.agendamentos.filter(a=>a.clienteId===clienteId && a.status==="concluido").sort((a,b)=>(b.data+String(b.inicio).padStart(4,"0")).localeCompare(a.data+String(a.inicio).padStart(4,"0")));
+  if(!feitos.length) return null;
+  const ult = feitos[0], s = servico(ult.servicoId), ret = s ? s.retorno : 30;
+  if(!ret) return null;
+  const hoje = hojeIso();
+  const proximo = D.agendamentos.some(a=>a.clienteId===clienteId && a.status==="marcado" && a.data>=hoje);
+  const vence = somaDias(ult.data, ret);
+  return {ult, vence, falta: diasEntre(hoje, vence), marcado: proximo, nomeServ: s ? s.nome : ult.servicoNome};
+}
+function textoFalta(m){
+  if(m.marcado) return "já marcou de novo";
+  if(m.falta > 1) return `manutenção em ${m.falta} dias`;
+  if(m.falta === 1) return "manutenção amanhã";
+  if(m.falta === 0) return "manutenção hoje";
+  return `manutenção atrasada ${-m.falta} dia${m.falta===-1?"":"s"}`;
+}
+function lembretesManutencao(){
+  return D.clientes.map(c=>({c, m:manutencao(c.id)})).filter(x=>x.m && !x.m.marcado && x.m.falta<=7 && x.c.lembreteVisto!==x.m.vence).sort((a,b)=>a.m.falta-b.m.falta);
+}
+async function chamarManutencao(c, m){
+  if(!c.tel){ aviso("Esta cliente não tem WhatsApp cadastrado."); return; }
+  const jan = window.open("", "_blank");
+  const link = await linkCurtoPronto();
+  const tel = soNum(c.tel), comDdi = tel.length <= 11 ? (c.ddi || D.perfil.ddi) + tel : tel;
+  const txt = `Oi, ${c.nome.split(" ")[0]}! Já está chegando a hora da manutenção de ${m.nomeServ}. Quer agendar?${link ? "\n\nEscolha o melhor horário por aqui:\n" + link : " Me fala o melhor dia para você."}`;
+  const url = zap(comDdi, txt);
+  if(jan) jan.location.href = url; else location.href = url;
+  c.lembreteVisto = m.vence; salvar(); render();
+}
 function verCliente(id){
   const c = cliente(id);
   const hist = D.agendamentos.filter(a=>a.clienteId===id).sort((a,b)=>(b.data+b.inicio).localeCompare(a.data+a.inicio));
   const gasto = hist.filter(a=>a.status==="concluido").reduce((s,a)=>s+(a.pagamento?a.pagamento.valor:a.preco),0);
   const pacs = D.pacotes.filter(p=>p.clienteId===id && p.usadas<p.sessoes);
+  const man = manutencao(id);
   folha(`<h3>${esc(c.nome)}</h3>
     <label class="campo"><span>Nome</span><input id="kNome" value="${esc(c.nome)}"></label>
     <label class="campo"><span>WhatsApp</span><input id="kTel" inputmode="tel" value="${esc(c.tel||"")}"></label>
@@ -650,7 +688,7 @@ function verCliente(id){
     <div class="acoes"><button class="btn" id="kSalvar">Salvar</button>${c.tel?`<button class="btn zap" id="kZap">WhatsApp</button>`:""}</div>
     <div class="grade2" style="margin-top:12px"><div class="card"><div class="suave peq">Atendimentos</div><div class="num">${hist.filter(a=>a.status==="concluido").length}</div></div><div class="card"><div class="suave peq">Já gastou</div><div class="num">${reais(gasto)}</div></div></div>
     ${pacs.map(p=>`<div class="card"><span class="etq">Pacote</span> ${esc(servico(p.servicoId)?.nome||"")} · ${p.usadas} de ${p.sessoes} sessões</div>`).join("")}
-    <h2>Histórico</h2><div class="card">${hist.length?hist.map(a=>`<div class="lista-item" style="cursor:default"><div><div>${esc(servico(a.servicoId)?.nome||a.servicoNome)}</div><div class="suave peq">${dataCurta(a.data)} · ${hm(a.inicio)}</div></div><span class="etq ${a.status==="concluido"?"ok":a.status==="cancelado"?"cinza":""}">${a.status==="concluido"?"feito":a.status==="cancelado"?"cancelado":"marcado"}</span></div>`).join(""):`<div class="suave">Nenhum atendimento ainda.</div>`}</div>`, ()=>{
+    <h2>Histórico</h2><div class="card">${hist.length?hist.map(a=>`<div class="lista-item" style="cursor:default"><div><div>${esc(servico(a.servicoId)?.nome||a.servicoNome)}</div><div class="suave peq">${dataCurta(a.data)} · ${hm(a.inicio)}</div></div><span class="etq ${a.status==="concluido"?(man && man.ult.id===a.id && !man.marcado && man.falta<=7?"":"ok"):a.status==="cancelado"?"cinza":""}">${a.status==="concluido"?(man && man.ult.id===a.id ? textoFalta(man) : "feito"):a.status==="cancelado"?"cancelado":"marcado"}</span></div>`).join(""):`<div class="suave">Nenhum atendimento ainda.</div>`}</div>`, ()=>{
       $("#kSalvar").onclick = ()=>{ c.nome=$("#kNome").value.trim()||c.nome; c.tel=$("#kTel").value.trim(); c.obs=$("#kObs").value.trim(); salvar(); fecharFolha(); render(); aviso("Cliente salva."); };
       if($("#kZap")) $("#kZap").onclick = ()=> abrir(zap(D.perfil.ddi+soNum(c.tel), `Oi, ${c.nome.split(" ")[0]}! `));
     });
@@ -665,12 +703,13 @@ function formServ(id){
   const s = id ? servico(id) : null;
   folha(`<h3>${s?"Editar serviço":"Novo serviço"}</h3><label class="campo"><span>Nome</span><input id="sNome" value="${esc(s?s.nome:"")}"></label>
     <div class="duas"><label class="campo"><span>Preço</span><input id="sPreco" inputmode="decimal" value="${s?String(s.preco).replace(".",","):""}"></label><label class="campo"><span>Duração (min)</span><input id="sDur" inputmode="numeric" value="${s?s.duracao:60}"></label></div>
+    <label class="campo"><span>Manutenção a cada (dias) · 0 = sem aviso</span><input id="sRet" inputmode="numeric" value="${s && s.retorno!=null ? s.retorno : 30}"></label>
     ${FOTOS.length ? `<div class="campo"><span class="suave peq">Foto que a cliente vê ao lado do serviço (toque para escolher)</span><input type="hidden" id="sFoto" value="${esc(s&&s.foto||"")}">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px">
       <button type="button" class="chip ${!(s&&s.foto)?"sel":""}" data-foto="" style="aspect-ratio:1;padding:4px;font-size:12px">Sem foto</button>
       ${FOTOS.map(f=>`<button type="button" data-foto="${esc(f)}" style="aspect-ratio:1;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;border:3px solid ${s&&s.foto===f?"var(--cor)":"transparent"}"><img src="${esc(urlFoto(f))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></button>`).join("")}</div></div>` : ""}
     <div class="acoes"><button class="btn" id="sOk">Salvar</button>${s?`<button class="btn perigo" id="sDel">Tirar da lista</button>`:""}</div>`, ()=>{
-    $("#sOk").onclick = ()=>{ const n=$("#sNome").value.trim(); if(!n) return aviso("Coloque o nome."); const d={nome:n, preco:num($("#sPreco").value), duracao:Math.max(5,Math.round(num($("#sDur").value)))}; if($("#sFoto")) d.foto=$("#sFoto").value; if(s) Object.assign(s,d); else D.servicos.push(Object.assign({id:uid()},d)); salvar(); fecharFolha(); render(); };
+    $("#sOk").onclick = ()=>{ const n=$("#sNome").value.trim(); if(!n) return aviso("Coloque o nome."); const d={nome:n, preco:num($("#sPreco").value), duracao:Math.max(5,Math.round(num($("#sDur").value))), retorno:Math.max(0,Math.round(num($("#sRet").value)))}; if($("#sFoto")) d.foto=$("#sFoto").value; if(s) Object.assign(s,d); else D.servicos.push(Object.assign({id:uid()},d)); salvar(); fecharFolha(); render(); };
     document.querySelectorAll("#modal [data-foto]").forEach(b=> b.onclick = ()=>{
       $("#sFoto").value = b.dataset.foto;
       document.querySelectorAll("#modal [data-foto]").forEach(x=>{ if(x.dataset.foto) x.style.borderColor = x===b ? "var(--cor)" : "transparent"; else x.classList.toggle("sel", x===b); });
@@ -811,6 +850,8 @@ function ligarManicure(){
     if(el.tagName==="A") e.preventDefault();
     const a = el.dataset.a, v = el.dataset.v;
     if(a==="dia"){ diaSel=v; render(); }
+    if(a==="manZap"){ const c = cliente(v), m = c && manutencao(v); if(m) chamarManutencao(c, m); }
+    if(a==="manOk"){ const c = cliente(v), m = c && manutencao(v); if(m){ c.lembreteVisto = m.vence; salvar(); render(); } }
     if(a==="irDia"){ diaSel=v; modoAgenda="dia"; render(); }
     if(a==="hoje"){ diaSel=hojeIso(); mesVer=diaSel.slice(0,7); render(); }
     if(a==="modo"){ modoAgenda=v; mesVer=diaSel.slice(0,7); render(); }
