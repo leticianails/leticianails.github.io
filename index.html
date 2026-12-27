@@ -418,7 +418,7 @@ function resumoHorario(){
   return grupos.map(g=>(g.ini===g.fim ? DIAS[g.ini] : DIAS[g.ini]+" a "+DIAS[g.fim]) + " · " + h(g.a) + " às " + h(g.b)).join("\n");
 }
 const BOAS_VINDAS = "Escolha o melhor horário para você 💅";
-const MSG_LINK = "Agende seu horário comigo por aqui 💅";
+const MSG_LINK = "Agende seu horário comigo por aqui:";
 /* encurta pelo is.gd (grátis, sem conta). Se falhar, usa o link inteiro. */
 const limpaNome = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,22);
 const diaMes = () => hojeIso().slice(8,10) + hojeIso().slice(5,7);
@@ -445,6 +445,15 @@ function encurtar(url, apelido){
 }
 function linkAtual(){ const l = linkAgendamento(); return D.linkCache && D.linkCache.longo===l && D.linkCache.curto ? D.linkCache.curto : l; }
 function mostraLink(txt){ const el = $("#linkTxt"); if(el) el.textContent = txt || linkAtual(); }
+/* espera o link curto ficar pronto (até 3 tentativas); devolve null se não der */
+async function linkCurtoPronto(){
+  const l = linkAgendamento();
+  for(let t=0; t<3; t++){
+    if(D.linkCache && D.linkCache.longo===l && D.linkCache.curto) return D.linkCache.curto;
+    await prepararLink();
+  }
+  return (D.linkCache && D.linkCache.longo===l && D.linkCache.curto) || null;
+}
 async function prepararLink(){
   if(!D.perfil.nome || !D.perfil.whatsapp) return;
   const l = linkAgendamento();
@@ -712,7 +721,10 @@ function recusaPedido(id){
   if(!confirm("Recusar o pedido de " + p.nome + "?")) return;
   D.pedidos = D.pedidos.filter(x=>x.id!==id); salvar(); render();
   const tel = soNum(p.tel); const comDdi = tel.length<=11 ? D.perfil.ddi+tel : tel;
-  if(confirm("Quer mandar uma mensagem para ela com o seu link, para escolher outro horário?")) abrir(zap(comDdi, `Oi, ${p.nome.split(" ")[0]}! Esse horário acabou de ser preenchido 😕 Escolhe outro por aqui:\n${linkAtual()}`));
+  if(confirm("Quer mandar uma mensagem para ela com o seu link, para escolher outro horário?")){
+    const jan = window.open("", "_blank");
+    linkCurtoPronto().then(curto=>{ const url = zap(comDdi, `Oi, ${p.nome.split(" ")[0]}! Esse horário acabou de ser preenchido 😕 Escolhe outro por aqui:\n${curto || linkAgendamento()}`); if(jan) jan.location.href = url; else location.href = url; });
+  }
 }
 
 /* ============ story ============ */
@@ -782,8 +794,22 @@ function ligarManicure(){
     if(a==="matQtd"){ const m=D.materiais.find(x=>x.id===v); m.qtd=Math.max(0,m.qtd+Number(el.dataset.d)); salvar(); render(); }
     if(a==="addBloqueio"){ const d=$("#novoBloqueio").value; if(d && !D.horarios.bloqueios.includes(d)){ D.horarios.bloqueios.push(d); salvar(); render(); aviso("Dia fechado."); } }
     if(a==="tiraBloqueio"){ D.horarios.bloqueios=D.horarios.bloqueios.filter(b=>b!==v); salvar(); render(); }
-    if(a==="linkZap") abrir("https://wa.me/?text=" + encodeURIComponent((D.perfil.msgLink || MSG_LINK) + "\n" + linkAtual()));
-    if(a==="linkCopiar"){ const l = linkAtual(); try{ await navigator.clipboard.writeText(l); aviso("Link copiado."); }catch(_){ prompt("Copie o link:", l); } }
+    if(a==="linkZap"){
+      const jan = window.open("", "_blank");
+      el.disabled = true; const txtBtn = el.textContent; el.textContent = "Preparando o link...";
+      const curto = await linkCurtoPronto();
+      el.disabled = false; el.textContent = txtBtn;
+      if(!curto){ if(jan) jan.close(); aviso("Não consegui encurtar o link agora. Confira a internet e tente de novo."); return; }
+      const url = "https://api.whatsapp.com/send?text=" + encodeURIComponent((D.perfil.msgLink || MSG_LINK) + "\n" + curto);
+      if(jan) jan.location.href = url; else location.href = url;
+    }
+    if(a==="linkCopiar"){
+      el.disabled = true; const txtBtn = el.textContent; el.textContent = "Preparando o link...";
+      const curto = await linkCurtoPronto();
+      el.disabled = false; el.textContent = txtBtn;
+      if(!curto){ aviso("Não consegui encurtar o link agora. Confira a internet e tente de novo."); return; }
+      try{ await navigator.clipboard.writeText(curto); aviso("Link copiado: " + curto); }catch(_){ prompt("Copie o link:", curto); }
+    }
     if(a==="linkVer") abrir(linkAgendamento());
     if(a==="stGerar") gerarStory();
     if(a==="bkSalvar"){ const blob=new Blob([JSON.stringify(D,null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download="agenda-nail-"+hojeIso()+".json"; document.body.appendChild(l); l.click(); l.remove(); aviso("Cópia baixada."); }
