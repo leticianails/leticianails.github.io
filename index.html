@@ -454,7 +454,12 @@ async function linkCurtoPronto(){
   }
   return (D.linkCache && D.linkCache.longo===l && D.linkCache.curto) || null;
 }
-async function prepararLink(){
+let preparando = null;
+function prepararLink(){
+  if(!preparando) preparando = prepararLinkAgora().finally(()=>{ preparando = null; });
+  return preparando;
+}
+async function prepararLinkAgora(){
   if(!D.perfil.nome || !D.perfil.whatsapp) return;
   const l = linkAgendamento();
   if(D.linkCache && D.linkCache.longo===l && D.linkCache.curto){ mostraLink(); return; }
