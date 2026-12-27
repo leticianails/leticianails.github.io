@@ -137,7 +137,9 @@ const soNum = s => String(s||"").replace(/\D/g,"");
 const num = v => { const n = parseFloat(String(v).replace(",",".")); return isNaN(n) ? 0 : n; };
 function cod(obj){ const b = new TextEncoder().encode(JSON.stringify(obj)); let s=""; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function decod(t){ t = t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; const s = atob(t); const b = new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return JSON.parse(new TextDecoder().decode(b)); }
-function zap(numero, texto){ const n = soNum(numero); return "https://api.whatsapp.com/send?phone=" + n + "&text=" + encodeURIComponent(texto); }
+/* no celular abre o app do WhatsApp; no computador vai direto ao WhatsApp Web, porque a página de passagem do WhatsApp estraga os emojis */
+const NO_CELULAR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+function zap(numero, texto){ const n = soNum(numero); return (NO_CELULAR ? "https://api.whatsapp.com/send?" : "https://web.whatsapp.com/send?") + (n ? "phone=" + n + "&" : "") + "text=" + encodeURIComponent(texto); }
 function abrir(url){ window.open(url, "_blank"); }
 function aviso(t){ const el = document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(), 2600); }
 function baseUrl(){ return location.href.split("#")[0]; }
@@ -878,7 +880,7 @@ function ligarManicure(){
       const curto = await linkCurtoPronto();
       el.disabled = false; el.textContent = txtBtn;
       if(!curto){ if(jan) jan.close(); aviso("Não consegui encurtar o link agora. Confira a internet e tente de novo."); return; }
-      const url = "https://api.whatsapp.com/send?text=" + encodeURIComponent((D.perfil.msgLink || MSG_LINK) + "\n" + curto);
+      const url = zap("", (D.perfil.msgLink || MSG_LINK) + "\n" + curto);
       if(jan) jan.location.href = url; else location.href = url;
     }
     if(a==="linkCopiar"){
