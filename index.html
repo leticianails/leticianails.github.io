@@ -231,7 +231,7 @@ function telaAgenda(){
     const d = somaDias(ini,i), dt = deIso(d);
     const qt = D.agendamentos.filter(a=>a.data===d && a.status!=="cancelado").length;
     const fechado = janelaDoDia(d).length===0;
-    h += `<div class="dia ${d===diaSel?"sel":""} ${fechado?"fechado":""}" data-a="dia" data-v="${d}"><div class="dsem">${DIAS[dt.getDay()]}</div><div class="dnum">${dt.getDate()}</div><div class="pto">${"<i></i>".repeat(Math.min(qt,3))}</div></div>`;
+    h += `<div class="dia ${d===diaSel?"sel":""} ${fechado?"fechado":""}" data-a="dia" data-v="${d}"><div class="dsem">${DIAS[dt.getDay()]}</div><div class="dnum">${dt.getDate()}</div><div class="pto">${"<i></i>".repeat(Math.min(qt,3))}</div>${lembretesManutencao(d).length?`<div style="font-size:11px;line-height:1">🔔</div>`:""}</div>`;
   }
   h += `</div><h2>${dataLonga(diaSel)}${diaSel===hojeIso()?" · hoje":""}</h2>`;
   const doDia = D.agendamentos.filter(a=>a.data===diaSel).sort((a,b)=>a.inicio-b.inicio);
@@ -240,9 +240,9 @@ function telaAgenda(){
   const livres = livresDoDia(diaSel);
   const itens = doDia.map(a=>({t:a.inicio, html:cardAtend(a)})).concat(livres.map(([a,b])=>({t:a, html:`<div class="card livre">Livre das ${hm(a)} às ${hm(b)}</div>`}))).sort((x,y)=>x.t-y.t);
   if(!itens.length) h += `<div class="vazio">${!janelaDoDia(diaSel).length ? "Você não atende neste dia.<br><span class='peq'>Mude em Mais › Meus horários.</span>" : diaSel===hojeIso() ? "Nenhum horário livre no resto de hoje." : "Dia cheio."}</div>`;
-  if(diaSel===hojeIso()){
-    const lem = lembretesManutencao();
-    if(lem.length) h += `<h2>Chamar para manutenção (${lem.length})</h2>` + lem.map(({c,m})=>`<div class="card"><div class="forte">${esc(c.nome)}</div><div class="suave peq">${esc(m.nomeServ)} · último em ${dataCurta(m.ult.data)} · ${textoFalta(m)}</div><div class="acoes"><button class="btn zap" data-a="manZap" data-v="${c.id}">Chamar no WhatsApp</button><button class="btn contorno" data-a="manOk" data-v="${c.id}">Já falei</button></div></div>`).join("") + `<h2>Horários de hoje</h2>`;
+  {
+    const lem = lembretesManutencao(diaSel);
+    if(lem.length) h += `<h2>Chamar para manutenção (${lem.length})</h2>` + lem.map(({c,m})=>`<div class="card"><div class="forte">${esc(c.nome)}</div><div class="suave peq">${esc(m.nomeServ)} · último em ${dataCurta(m.ult.data)} · ${diaSel===hojeIso() ? textoFalta(m) : "manutenção em " + dataCurta(m.vence)}</div><div class="acoes"><button class="btn zap" data-a="manZap" data-v="${c.id}">Chamar no WhatsApp</button><button class="btn contorno" data-a="manOk" data-v="${c.id}">Já falei</button></div></div>`).join("") + `<h2>Horários ${diaSel===hojeIso()?"de hoje":"do dia"}</h2>`;
   }
   h += itens.map(i=>i.html).join("");
   return h;
@@ -265,7 +265,7 @@ function telaMes(){
     const ds = iso(new Date(y,m-1,d));
     const qt = D.agendamentos.filter(a=>a.data===ds && a.status!=="cancelado").length;
     const fechado = janelaDoDia(ds).length===0;
-    h += `<div class="c ${ds===hojeIso()?"hoje":""} ${fechado?"fechado":""}" data-a="irDia" data-v="${ds}">${d}${qt?`<small>${qt}</small>`:""}</div>`;
+    h += `<div class="c ${ds===hojeIso()?"hoje":""} ${fechado?"fechado":""}" data-a="irDia" data-v="${ds}">${d}${qt?`<small>${qt}</small>`:""}${lembretesManutencao(ds).length?`<small>🔔</small>`:""}</div>`;
   }
   h += `</div><p class="suave peq" style="margin:12px 4px">O número em cada dia é a quantidade de atendimentos. Dias cinza: você não atende.</p>`;
   return h;
@@ -646,6 +646,7 @@ function concluir(a){
     });
 }
 /* manutenção: a partir do último atendimento feito da cliente */
+function somaMeses(s, n){ const [y,m,d] = s.split("-").map(Number); const fim = new Date(y, m-1+n+1, 0).getDate(); return iso(new Date(y, m-1+n, Math.min(d, fim))); }
 function diasEntre(a, b){ return Math.round((deIso(b) - deIso(a)) / 86400000); }
 function manutencao(clienteId){
   const feitos = D.agendamentos.filter(a=>a.clienteId===clienteId && a.status==="concluido").sort((a,b)=>(b.data+String(b.inicio).padStart(4,"0")).localeCompare(a.data+String(a.inicio).padStart(4,"0")));
@@ -654,25 +655,29 @@ function manutencao(clienteId){
   if(!ret) return null;
   const hoje = hojeIso();
   const proximo = D.agendamentos.some(a=>a.clienteId===clienteId && a.status==="marcado" && a.data>=hoje);
-  const vence = somaDias(ult.data, ret);
-  return {ult, vence, falta: diasEntre(hoje, vence), marcado: proximo, nomeServ: s ? s.nome : ult.servicoNome};
+  const vence = ret % 30 === 0 ? somaMeses(ult.data, ret/30) : somaDias(ult.data, ret);
+  return {ult, vence, aviso: somaDias(vence, -7), falta: diasEntre(hoje, vence), marcado: proximo, nomeServ: s ? s.nome : ult.servicoNome};
 }
 function textoFalta(m){
   if(m.marcado) return "já marcou de novo";
+  const dv = deIso(m.vence), dm = dv.getDate() + "/" + String(dv.getMonth()+1).padStart(2,"0");
+  if(m.falta > 1) return `manutenção em ${m.falta} dias (${dm})`;
   if(m.falta > 1) return `manutenção em ${m.falta} dias`;
   if(m.falta === 1) return "manutenção amanhã";
   if(m.falta === 0) return "manutenção hoje";
   return `manutenção atrasada ${-m.falta} dia${m.falta===-1?"":"s"}`;
 }
-function lembretesManutencao(){
-  return D.clientes.map(c=>({c, m:manutencao(c.id)})).filter(x=>x.m && !x.m.marcado && x.m.falta<=7 && x.c.lembreteVisto!==x.m.vence).sort((a,b)=>a.m.falta-b.m.falta);
+function lembretesManutencao(dia){
+  const hoje = hojeIso(); dia = dia || hoje;
+  if(dia < hoje) return [];
+  return D.clientes.map(c=>({c, m:manutencao(c.id)})).filter(x=>x.m && !x.m.marcado && x.c.lembreteVisto!==x.m.vence && (dia===hoje ? x.m.aviso<=hoje : x.m.aviso===dia)).sort((a,b)=>a.m.falta-b.m.falta);
 }
 async function chamarManutencao(c, m){
   if(!c.tel){ aviso("Esta cliente não tem WhatsApp cadastrado."); return; }
   const jan = window.open("", "_blank");
   const link = await linkCurtoPronto();
   const tel = soNum(c.tel), comDdi = tel.length <= 11 ? (c.ddi || D.perfil.ddi) + tel : tel;
-  const txt = `Oi, ${c.nome.split(" ")[0]}! Já está chegando a hora da manutenção de ${m.nomeServ}. Quer agendar?${link ? "\n\nEscolha o melhor horário por aqui:\n" + link : " Me fala o melhor dia para você."}`;
+  const txt = `Oi, ${c.nome.split(" ")[0]}! Já está chegando a hora da manutenção de ${m.nomeServ} (dia ${deIso(m.vence).getDate()}/${String(deIso(m.vence).getMonth()+1).padStart(2,"0")}). Quer agendar?${link ? "\n\nEscolha o melhor horário por aqui:\n" + link : " Me fala o melhor dia para você."}`;
   const url = zap(comDdi, txt);
   if(jan) jan.location.href = url; else location.href = url;
   c.lembreteVisto = m.vence; salvar(); render();
