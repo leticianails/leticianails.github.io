@@ -649,14 +649,15 @@ function concluir(a){
 function somaMeses(s, n){ const [y,m,d] = s.split("-").map(Number); const fim = new Date(y, m-1+n+1, 0).getDate(); return iso(new Date(y, m-1+n, Math.min(d, fim))); }
 function diasEntre(a, b){ return Math.round((deIso(b) - deIso(a)) / 86400000); }
 function manutencao(clienteId){
-  const feitos = D.agendamentos.filter(a=>a.clienteId===clienteId && a.status==="concluido").sort((a,b)=>(b.data+String(b.inicio).padStart(4,"0")).localeCompare(a.data+String(a.inicio).padStart(4,"0")));
+  const feitos = D.agendamentos.filter(a=>a.clienteId===clienteId && a.status!=="cancelado").sort((a,b)=>(b.data+String(b.inicio).padStart(4,"0")).localeCompare(a.data+String(a.inicio).padStart(4,"0")));
   if(!feitos.length) return null;
   const ult = feitos[0], s = servico(ult.servicoId), ret = s ? s.retorno : 30;
   if(!ret) return null;
   const hoje = hojeIso();
-  const proximo = D.agendamentos.some(a=>a.clienteId===clienteId && a.status==="marcado" && a.data>=hoje);
+  const proximo = false; /* conta sempre do último horário, marcado ou feito */
   const vence = ret % 30 === 0 ? somaMeses(ult.data, ret/30) : somaDias(ult.data, ret);
-  return {ult, vence, aviso: somaDias(vence, -7), falta: diasEntre(hoje, vence), marcado: proximo, nomeServ: s ? s.nome : ult.servicoNome};
+  const av = somaDias(vence, -7), depois = somaDias(ult.data, 1);
+  return {ult, vence, aviso: av > depois ? av : depois, falta: diasEntre(hoje, vence), marcado: proximo, nomeServ: s ? s.nome : ult.servicoNome};
 }
 function textoFalta(m){
   if(m.marcado) return "já marcou de novo";
@@ -695,7 +696,7 @@ function verCliente(id){
     <div class="acoes"><button class="btn" id="kSalvar">Salvar</button>${c.tel?`<button class="btn zap" id="kZap">WhatsApp</button>`:""}</div>
     <div class="grade2" style="margin-top:12px"><div class="card"><div class="suave peq">Atendimentos</div><div class="num">${hist.filter(a=>a.status==="concluido").length}</div></div><div class="card"><div class="suave peq">Já gastou</div><div class="num">${reais(gasto)}</div></div></div>
     ${pacs.map(p=>`<div class="card"><span class="etq">Pacote</span> ${esc(servico(p.servicoId)?.nome||"")} · ${p.usadas} de ${p.sessoes} sessões</div>`).join("")}
-    <h2>Histórico</h2><div class="card">${hist.length?hist.map(a=>`<div class="lista-item" style="cursor:default"><div><div>${esc(servico(a.servicoId)?.nome||a.servicoNome)}</div><div class="suave peq">${dataCurta(a.data)} · ${hm(a.inicio)}</div></div><span class="etq ${a.status==="concluido"?(man && man.ult.id===a.id && !man.marcado && man.falta<=7?"":"ok"):a.status==="cancelado"?"cinza":""}">${a.status==="concluido"?(man && man.ult.id===a.id ? textoFalta(man) : "feito"):a.status==="cancelado"?"cancelado":"marcado"}</span></div>`).join(""):`<div class="suave">Nenhum atendimento ainda.</div>`}</div>`, ()=>{
+    <h2>Histórico</h2><div class="card">${hist.length?hist.map(a=>`<div class="lista-item" style="cursor:default"><div><div>${esc(servico(a.servicoId)?.nome||a.servicoNome)}</div><div class="suave peq">${dataCurta(a.data)} · ${hm(a.inicio)}</div></div><span class="etq ${a.status==="concluido"?(man && man.ult.id===a.id && !man.marcado && man.falta<=7?"":"ok"):a.status==="cancelado"?"cinza":""}">${man && man.ult.id===a.id ? (a.status==="concluido"?"":"marcado · ") + textoFalta(man) : a.status==="concluido"?"feito":a.status==="cancelado"?"cancelado":"marcado"}</span></div>`).join(""):`<div class="suave">Nenhum atendimento ainda.</div>`}</div>`, ()=>{
       $("#kSalvar").onclick = ()=>{ c.nome=$("#kNome").value.trim()||c.nome; c.tel=$("#kTel").value.trim(); c.obs=$("#kObs").value.trim(); salvar(); fecharFolha(); render(); aviso("Cliente salva."); };
       if($("#kZap")) $("#kZap").onclick = ()=> abrir(zap(D.perfil.ddi+soNum(c.tel), `Oi, ${c.nome.split(" ")[0]}! `));
     });
