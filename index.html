@@ -531,10 +531,20 @@ function telaCliente(dados){
       const obs = $("#cObs").value.trim();
       const [y,m,d] = st.dia.split("-");
       const txt = `Oi, ${dados.n}! Quero agendar 💅\nServiço: ${serv[1]}\nDia: ${DIAS_LONGO[deIso(st.dia).getDay()]}, ${d}/${m}/${y}\nHorário: ${hm(st.hora)}${local==="domicilio"?"\nLocal: na minha casa":""}\nNome: ${nome}\nWhatsApp: ${tel}${obs?"\nRecado: "+obs:""}`;
-      location.href = zap(dados.w, txt);
+      const ped = {i:uid(), w:dados.w, n:nome, t:soNum(tel), s:serv[0], sn:serv[1], du:serv[3], p:serv[2], d:st.dia, h:st.hora, l:local, o:obs};
+      const longo = baseUrl() + "#pedido=" + cod(ped);
+      el.disabled = true; el.textContent = "Enviando...";
+      encurtar(longo).catch(()=>longo).then(link=>{
+        location.href = zap(dados.w, txt + "\n\nConfirmação: " + link);
+        setTimeout(()=>{ el.disabled = false; el.textContent = "Enviar pedido pelo WhatsApp"; }, 3000);
+      });
     }
   });
   desenha();
+}
+/* quem abre o link do pedido sem ser a dona do app (a cliente, por exemplo) vê só este aviso */
+function telaPedidoEnviado(p){
+  $("#app").innerHTML = `<div class="cliente-topo"><h1>Pedido enviado ✅</h1><p>Agora é só esperar a confirmação pelo WhatsApp.</p></div><main><div class="card" style="margin-top:14px"><div class="forte">${esc(p.sn||"")}</div><div class="suave">${p.d?dataLonga(p.d):""}${p.h!=null?" às "+hm(p.h):""}</div></div></main>`;
 }
 
 /* ============ folhas (janelas) ============ */
@@ -835,8 +845,15 @@ function ligarManicure(){
 (function iniciar(){
   const h = location.hash;
   if(h.startsWith("#agendar=")){ try{ telaCliente(decod(h.slice(9))); }catch(e){ $("#app").innerHTML = `<div class="vazio">Este link de agendamento está incompleto. Peça um novo para a sua manicure.</div>`; } return; }
-  carregar();
-  if(h.startsWith("#pedido=")){ try{ receberPedido(decod(h.slice(8))); }catch(e){ aviso("Não consegui ler este pedido."); } history.replaceState(null,"",baseUrl()); }
+  if(h.startsWith("#pedido=")){
+    let p = null; try{ p = decod(h.slice(8)); }catch(e){}
+    let salvo = null; try{ salvo = JSON.parse(localStorage.getItem(CHAVE)); }catch(e){}
+    const dona = salvo && salvo.perfil && soNum(salvo.perfil.whatsapp).length >= 8 && (!p || !p.w || soNum(p.w).endsWith(soNum(salvo.perfil.whatsapp).slice(-8)));
+    if(!dona){ if(p) telaPedidoEnviado(p); else $("#app").innerHTML = `<div class="vazio">Este link está incompleto.</div>`; return; }
+    carregar();
+    if(p) receberPedido(p); else aviso("Não consegui ler este pedido.");
+    history.replaceState(null,"",baseUrl());
+  } else carregar();
   ligarManicure(); render();
 })();
 </script>
